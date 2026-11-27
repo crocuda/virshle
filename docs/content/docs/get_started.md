@@ -18,16 +18,16 @@ draft=false
 You can create a default bootable disks from the virshle repository flake.
 
 ```sh
-nix build "github:pipelight/virshle/#vm-xxs" \
-    --out-link ./result_vm-xxs \
+nix build "github:pipelight/virshle/#disk-xxs" \
+    --out-link ./result_disk-xxs \
     --show-trace
 ```
 
 Or create all disks sizes.(Beware: long command).
 
 ```sh
-nix build "github:pipelight/virshle/#vm" \
-    --out-link ./result_vms \
+nix build "github:pipelight/virshle/#disk" \
+    --out-link ./result_disk\
     --show-trace
 ```
 
@@ -72,11 +72,11 @@ And add the required dependencies to your flake.
       inputs.nixpkgs.follows = "nixpkgs";
     };
     pipelight = {
-      url = "github:pipelight/pipelight";
+      url = "github:crocuda/pipelight";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     virshle = {
-      url = "github:pipelight/virshle";
+      url = "github:crocuda/virshle";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

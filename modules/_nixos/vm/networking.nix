@@ -59,15 +59,18 @@
     mkDefault [
       # Ipv6 first
       # Mullvad
-      "2a07:e340::4"
+      # "2a07:e340::4"
       # Quad9
-      "2620:fe::fe"
-      "2620:fe::9"
+      # "2620:fe::fe"
+      # "2620:fe::9"
+      # adguard
+      "2a10:50c0::ad1:ff"
+      "2a10:50c0::ad2:ff"
 
       # Ipv4 support
       # Mullvad
-      "194.242.2.4"
+      # "194.242.2.4"
       # Quad9
-      "9.9.9.9"
+      # "9.9.9.9"
     ];
 }

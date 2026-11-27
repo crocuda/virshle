@@ -72,6 +72,7 @@
             {
               imports = [self.nixosModules.vm] ++ imports;
               disko.devices.disk.main.imageSize = size;
+              disko.devices.disk.main.imageName = "nixos.${name}.efi.img";
               swapDevices = [
                 {
                   device = "/var/lib/swapfile";
@@ -115,20 +116,64 @@
     ...
   }: let
     ## Create a package entry for each nixosConfiguration.
-    ## You can build a disk image with: `nix run .#vm-<size>`.
+    ## You can run the virtual machine with: `nix run .#vm-<size>`.
+    mkVms = lib.mapAttrs' (nixosConfigurationName: nixosConfiguration: let
+      # inherit (nixosConfiguration.config.nixpkgs.hostPlatform) system;
+      hostConfig = nixosConfiguration.config;
+    in {
+      name = "vm-${nixosConfigurationName}";
+      value = pkgs.writeShellApplication {
+        name = "vm-${nixosConfigurationName}";
+        text = ''
+          set -x
+          ${hostConfig.system.build.vm}/bin/run-${hostConfig.networking.hostName}-vm "$@"
+        '';
+      };
+    });
+    ## Create a package entry for each nixosConfiguration.
+    ## You can build a disk image with:
+    ## `nix build .#disk-<size> --out-link ./result_disk_<size>`
     mkDiskImages = lib.mapAttrs' (nixosConfigurationName: nixosConfiguration: let
       # inherit (nixosConfiguration.config.nixpkgs.hostPlatform) system;
       hostConfig = nixosConfiguration.config;
     in {
       name = "disk-${nixosConfigurationName}";
+      # value = hostConfig.system.build.diskoImages;
       value = pkgs.writeShellApplication {
-        name = "disk-${nixosConfigurationName}";
+        name = "vm-all";
         text = ''
-          ${hostConfig.system.build.vm}/bin/run-${hostConfig.networking.hostName}-vm "$@"
+          set -x
+          nix run .#nixosConfigurations.${nixosConfigurationName}.config.system.build.diskoImagesScript
         '';
       };
     });
+
+    mkAllDiskImages = nixosConfigurations: {
+      "disk-all" = pkgs.writeShellApplication {
+        name = "disk-all";
+        text =
+          ''
+            set -x
+            mkdir -p ./result_disk_all
+          ''
+          + lib.concatMapAttrsStringSep
+          "/n"
+          (
+            nixosConfigurationName: nixosConfiguration: ''
+              nix build .#nixosConfigurations.${nixosConfigurationName}.config.system.build.diskoImagesScript
+              ./result
+            ''
+          )
+          nixosConfigurations
+          + ''
+            cp nixos.*.img ./result_disk_all
+          '';
+      };
+    };
   in {
-    # packages = mkDiskImages self.nixosConfigurations;
+    packages =
+      mkVms self.nixosConfigurations
+      // mkDiskImages self.nixosConfigurations
+      // mkAllDiskImages self.nixosConfigurations;
   };
 }
