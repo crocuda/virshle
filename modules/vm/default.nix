@@ -157,7 +157,7 @@
             mkdir -p ./result_disk_all
           ''
           + lib.concatMapAttrsStringSep
-          "/n"
+          "\n"
           (
             nixosConfigurationName: nixosConfiguration: ''
               nix build .#nixosConfigurations.${nixosConfigurationName}.config.system.build.diskoImagesScript
@@ -166,7 +166,8 @@
           )
           nixosConfigurations
           + ''
-            cp nixos.*.img ./result_disk_all
+            ${pkgs.util-linux}/bin/rename .img.raw .img ./*.img.raw
+            mv ./*.img ./result_disk_all
           '';
       };
     };
