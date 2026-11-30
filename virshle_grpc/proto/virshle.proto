@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package virshle;
+
+service PeerService {
+  // rpc GetPeers(GetPeersArgs) returns (PeerList) {}
+}
+service VmService {
+  // Operations on a single Vm
+  rpc GetVm(GetVmArgs) returns (VmList) {}
+  // rpc DeleteVm(GetVmArgs) returns (VmList) {}
+  // rpc StartVm(GetVmArgs) returns (VmList) {}
+  // rpc StopVm(GetVmArgs) returns (VmList) {}
+  // rpc InfoVm(GetVmArgs) returns (VmList) {}
+  // rpc ChInfoVm(GetVmArgs) returns (VmList) {}
+  // rpc CreateVm(CreateVmArgs) returns (VmList) {}
+
+  // Operations on many Vms
+}
+// service TemplateService {
+//   rpc GetTemplates(GetTemplatesArgs) returns (TemplateList) {}
+// }
+
+/////////////////////////////
+// Args for single Vm operations
+message CreateVmArgs {
+  optional string template_name = 1;
+  optional string user_data = 2;
+
+  // User data
+  message UserData {
+    repeated User users = 1;
+    optional Account account = 2;
+    message User {
+      string name = 1;
+      optional SshParams ssh = 2;
+      message SshParams {
+        repeated string authorized_keys = 1;
+      }
+    }
+    message Account {
+      optional int32 id = 1;
+      string uuid = 2;
+    }
+  }
+}
+
+message GetVmArgs {
+  optional int64 id = 1;
+  optional string Uuid = 2;
+  optional string name = 3;
+}
+
+message VmList {
+  repeated VmTable vms = 1;
+
+  // A struct containing a static Vm.
+  message VmTable {
+    optional int64 id = 1;
+    string name = 2;
+    int64 vcpu = 3;
+    string vram = 4;
+    VmState state = 5;
+
+    enum VmState {
+      NotCreated = 0;
+      Created = 1;
+      Running = 2;
+      Shutdown = 3;
+      Paused = 4;
+      BreakPoint = 5;
+    }
+  }
+}

@@ -12,7 +12,10 @@ members = [
 
   "virshle_cli",
   "virshle_network",
+
+  "virshle_grpc",
   "virshle_rest",
+
   "virshle_core",
 
   # Error definitions
@@ -65,6 +68,12 @@ tokio = { version = "1.40.0", features = ["full"] }
 # ] }
 tokio-scoped = "0.2.0"
 
+serde_json = { version = "1.0.128", features = ["preserve_order"] }
+serde = { version = "1.0.210", features = ["derive"] }
+
+strum = { version = "0.28.0", features = ["derive"] }
+tabled = { version = "0.21.0", features = ["ansi"] }
+
 russh = "0.57.0"
 # russh deps
 rand_core = "0.6.4"
@@ -74,11 +83,12 @@ rand_core = "0.6.4"
 human_bytes = "0.4.3"
 owo-colors = "4.1.0"
 bat = "0.25.0"
-tabled = { version = "0.20.0", features = ["ansi"] }
 crossterm = "0.29.0"
 
 # Do not forget to update the output hash in package.nix.
 radicle-crypto = { version = "0.16.0", git = "https://seed.radicle.xyz/z3gqcJUoA1n9HaHKufZs5FCSGazv5.git" }
+sha256 = { version = "1.6.0", default-features = false }
+
 # sqlite3-sys = { version = "0.18.0", features = ["bundle"] }
 
 # Database

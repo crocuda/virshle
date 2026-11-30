@@ -15,7 +15,7 @@ use virshle_error::{LibError, VirshleError};
 
 #[derive(Default, Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 pub struct UserData {
-    pub user: Vec<User>,
+    pub users: Vec<User>,
     /// Only purpose is to remain in database for further VM identification.
     pub account: Option<Account>,
 }

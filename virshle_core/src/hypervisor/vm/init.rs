@@ -106,8 +106,7 @@ impl InitData {
             ));
         }
         if let Some(user_data) = &self.user_data {
-            //
-            for user in &user_data.user {
+            for user in &user_data.users {
                 if let Some(ssh) = &user.ssh {
                     let username = user.name.clone();
                     let keys = ssh.authorized_keys.to_owned();

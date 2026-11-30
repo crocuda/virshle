@@ -1,0 +1,97 @@
+[package]
+name = "virshle_grpc"
+version = "0.3.0"
+edition = "2021"
+
+[dependencies]
+thiserror.workspace = true
+miette = { workspace = true, features = ["fancy"] }
+log.workspace = true
+env_logger.workspace = true
+tokio = { workspace = true, features = ["mio", "tracing"] }
+tokio-scoped.workspace = true
+bon.workspace = true
+bat.workspace = true
+
+radicle-crypto.workspace = true
+
+virshle_error = { path = "../virshle_error" }
+virshle_core = { path = "../virshle_core" }
+virshle_network = { path = "../virshle_network" }
+
+tabled.workspace = true
+uuid = { version = "1.10.0", features = ["serde", "v4"] }
+convert_case = "0.10.0"
+owo-colors.workspace = true
+
+human_bytes = "0.4.3"
+rand = "0.9.0"
+regex = "1.10.6"
+
+url = "2.5.2"
+
+macaddr = { version = "1.0.1", features = ["serde", "serde_std"] }
+futures = "0.3.31"
+users = "0.11.0"
+sysinfo = { version = "0.37.0", features = ["serde"] }
+
+tower = { version = "0.5.2", features = ["util"] }
+
+# Grpc
+tonic = { version = "0.14.6", default-features = false }
+prost = "0.14.4"
+tonic-prost = "0.14.6"
+tonic-web = { version = "0.14.6", optional = true }
+
+# server deps (no eb)
+sha256 = { workspace = true, optional = true }
+tower-http = { version = "0.7.0", features = [
+  "trace",
+  "cors",
+], optional = true }
+http = "1.4.2"
+
+## Cloud hypervisor and deps
+# vmm = { git = "https://github.com/cloud-hypervisor/cloud-hypervisor", tag = "v50.0", features = [
+#   "kvm",
+# ] }
+
+serde.workspace = true
+strum.workspace = true
+
+serde_with = "3.12.0"
+ipnet = { version = "2.11.0", features = ["serde"] }
+chrono = { version = "0.4.41", features = ["now", "serde"] }
+jiff = { version = "0.2.15", features = ["serde"] }
+dirs = "6.0.0"
+bytes = "1.10.1"
+
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-log.workspace = true
+tracing-test.workspace = true
+indexmap.workspace = true
+# derivative = "2.2.0"
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+
+[build-dependencies]
+tonic-prost-build = { default-features = false, version = "0.14.6" }
+serde.workspace = true
+strum.workspace = true
+
+[features]
+default = ["server"]
+web = ["tonic/codegen"]
+server = [
+  "tonic-prost-build/transport",
+  "tonic/transport",
+  "tonic/codegen",
+  "tonic/router",
+  "tonic-web",
+
+  "tower-http",
+  "tower-http/cors",
+  # "sha256",
+]
