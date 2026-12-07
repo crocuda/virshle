@@ -93,7 +93,7 @@ pub trait Rest {
     /// # Arguments:
     /// - path: the url enpoint (ex:"/vm/info")
     fn get(&mut self, enpoint: &str)
-        -> impl Future<Output = Result<Response, VirshleError>> + Send;
+    -> impl Future<Output = Result<Response, VirshleError>> + Send;
 
     /// Send an http POST request to socket.
     /// # Arguments:
@@ -274,29 +274,6 @@ impl Rest for RestClient {
 
 pub async fn handshake(stream: Stream) -> Result<StreamHandle, VirshleError> {
     match stream {
-        Stream::Ssh(v) => {
-            let v = TokioIo::new(v);
-            match http1::handshake(v).await {
-                Ok((sender, connection)) => {
-                    let handle = StreamHandle {
-                        sender,
-                        connection: spawn(async move { connection.await }),
-                    };
-                    trace!("http1 handshake succeeded");
-                    Ok(handle)
-                }
-                Err(e) => {
-                    let message = "Counldn't reach rest api (http1 handshake error)";
-                    let help = "Is a rest api running on the socket?";
-                    let err = WrapError::builder()
-                        .msg(&message)
-                        .help(&help)
-                        .origin(Error::from_err(e))
-                        .build();
-                    return Err(err.into());
-                }
-            }
-        }
         Stream::Socket(v) => {
             let v = TokioIo::new(v);
             match http1::handshake(v).await {

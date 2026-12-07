@@ -140,7 +140,7 @@
       name = "disk-${nixosConfigurationName}";
       # value = hostConfig.system.build.diskoImages;
       value = pkgs.writeShellApplication {
-        name = "vm-all";
+        name = "disk-${nixosConfigurationName}";
         text = ''
           set -x
           nix run .#nixosConfigurations.${nixosConfigurationName}.config.system.build.diskoImagesScript

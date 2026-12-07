@@ -74,11 +74,9 @@ serde = { version = "1.0.210", features = ["derive"] }
 strum = { version = "0.28.0", features = ["derive"] }
 tabled = { version = "0.21.0", features = ["ansi"] }
 
-russh = "0.57.0"
+russh = "0.66.1"
 # russh deps
-rand_core = "0.6.4"
-# rand_core = "0.10.0-rc-3"
-# rand_core = "0.9.5"
+rand = "0.10.4"
 
 human_bytes = "0.4.3"
 owo-colors = "4.1.0"
@@ -86,7 +84,7 @@ bat = "0.25.0"
 crossterm = "0.29.0"
 
 # Do not forget to update the output hash in package.nix.
-radicle-crypto = { version = "0.16.0", git = "https://seed.radicle.xyz/z3gqcJUoA1n9HaHKufZs5FCSGazv5.git" }
+radicle-crypto = { version = "0.19.0", git = "https://seed.radicle.xyz/z3gqcJUoA1n9HaHKufZs5FCSGazv5.git" }
 sha256 = { version = "1.6.0", default-features = false }
 
 # sqlite3-sys = { version = "0.18.0", features = ["bundle"] }

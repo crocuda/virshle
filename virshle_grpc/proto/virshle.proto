@@ -2,12 +2,20 @@ syntax = "proto3";
 
 package virshle;
 
+import "google/protobuf/empty.proto";
+
+// service TemplateService {
+//   rpc GetTemplates(GetTemplatesArgs) returns (TemplateList) {}
+// }
+
 service PeerService {
   // rpc GetPeers(GetPeersArgs) returns (PeerList) {}
 }
+
 service VmService {
   // Operations on a single Vm
-  rpc GetVm(GetVmArgs) returns (VmList) {}
+  rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty) {}
+  // rpc GetVm(GetVmArgs) returns (VmList) {}
   // rpc DeleteVm(GetVmArgs) returns (VmList) {}
   // rpc StartVm(GetVmArgs) returns (VmList) {}
   // rpc StopVm(GetVmArgs) returns (VmList) {}
@@ -17,9 +25,6 @@ service VmService {
 
   // Operations on many Vms
 }
-// service TemplateService {
-//   rpc GetTemplates(GetTemplatesArgs) returns (TemplateList) {}
-// }
 
 /////////////////////////////
 // Args for single Vm operations
@@ -44,13 +49,11 @@ message CreateVmArgs {
     }
   }
 }
-
 message GetVmArgs {
   optional int64 id = 1;
   optional string Uuid = 2;
   optional string name = 3;
 }
-
 message VmList {
   repeated VmTable vms = 1;
 

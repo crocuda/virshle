@@ -1,31 +1,29 @@
 /*
-* Cloud hypervisor compatibility layer.
-*
-* This crate is an api to easily connect to multiple endpoints and send/receive data streams.
-*
-* - Local unix sockets
-* - Tcp
-* - Unix sockets behind ssh.
-*
-* It is combined with the HttpRequest trait to send/receive http between enpoints
-* with trivial methods like .get(), put(json(data)).
-*
-* Sources:
-* https://levelup.gitconnected.com/learning-rust-http-via-unix-socket-fee3241b4340
-* https://github.com/amacal/etl0/blob/85d155b1cdf2f7962188cd8b8833442a1e6a1132/src/etl0/src/docker/http.rs
-* https://docs.rs/hyperlocal/latest/hyperlocal/
-*/
+ * Cloud hypervisor compatibility layer.
+ *
+ * This crate is an api to easily connect to multiple endpoints and send/receive data streams.
+ *
+ * - Local unix sockets
+ * - Tcp
+ * - Unix sockets behind ssh.
+ *
+ * It is combined with the HttpRequest trait to send/receive http between enpoints
+ * with trivial methods like .get(), put(json(data)).
+ *
+ * Sources:
+ * https://levelup.gitconnected.com/learning-rust-http-via-unix-socket-fee3241b4340
+ * https://github.com/amacal/etl0/blob/85d155b1cdf2f7962188cd8b8833442a1e6a1132/src/etl0/src/docker/http.rs
+ * https://docs.rs/hyperlocal/latest/hyperlocal/
+ */
 
 mod uri;
 
 // Main connection types.
 mod socket;
-mod ssh;
 mod tcp;
 
 // Reexport
 pub use socket::UnixConnection;
-pub use ssh::SshConnection;
 pub use tcp::TcpConnection;
 pub use uri::{LocalUri, SshUri, TcpUri, Uri};
 
@@ -33,7 +31,7 @@ use owo_colors::OwoColorize;
 use serde::{Deserialize, Serialize};
 
 // Stream
-use russh::{client::Msg, ChannelStream};
+use russh::{ChannelStream, client::Msg};
 use tokio::net::{TcpStream, UnixStream};
 
 use std::future::Future;
@@ -53,7 +51,6 @@ tokio::io::AsyncRead + tokio::io::AsyncWrite + std::marker::Unpin + Send {}
 
 /// An enumeration of allowed stream types.
 pub enum Stream {
-    Ssh(ChannelStream<Msg>),
     Socket(UnixStream),
     Tcp(TcpStream),
 }
@@ -68,7 +65,6 @@ pub trait ConnectionHandle {
 }
 
 pub enum Connection {
-    SshConnection(SshConnection),
     UnixConnection(UnixConnection),
     TcpConnection(TcpConnection),
 }
@@ -76,16 +72,12 @@ pub enum Connection {
 impl ConnectionHandle for Connection {
     async fn open(&mut self) -> Result<Stream, VirshleError> {
         match self {
-            Connection::SshConnection(e) => e.open().await,
             Connection::UnixConnection(e) => e.open().await,
             Connection::TcpConnection(e) => e.open().await,
         }
     }
     async fn close(&mut self) -> Result<(), VirshleError> {
         match self {
-            Connection::SshConnection(e) => {
-                e.close().await?;
-            }
             Connection::UnixConnection(e) => {
                 e.close().await?;
             }
@@ -97,7 +89,6 @@ impl ConnectionHandle for Connection {
     }
     async fn get_state(&mut self) -> Result<ConnectionState, VirshleError> {
         match self {
-            Connection::SshConnection(e) => e.get_state().await,
             Connection::UnixConnection(e) => e.get_state().await,
             Connection::TcpConnection(e) => e.get_state().await,
         }

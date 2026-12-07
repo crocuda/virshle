@@ -9,7 +9,7 @@ use std::fmt;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use tabled::{settings::Style, Table, Tabled};
+use tabled::{Table, Tabled, settings::Style};
 use uuid::Uuid;
 use virshle_network::Uri;
 
@@ -68,11 +68,6 @@ impl VmTemplate {
         for (peer, table) in tables {
             let name = peer.alias.bright_purple().bold().to_string();
             let header: String = match Uri::new(&peer.url)? {
-                Uri::SshUri(e) => format!(
-                    "{name} on {}@{}",
-                    e.user.yellow().bold(),
-                    e.host.green().bold()
-                ),
                 Uri::LocalUri(e) => format!("{name} on {}", "localhost".green().bold()),
                 Uri::TcpUri(e) => format!(
                     "{name} on {}{}",

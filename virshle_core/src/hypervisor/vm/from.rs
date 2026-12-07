@@ -1,4 +1,4 @@
-use crate::hypervisor::{disk::utils, Disk, Vm};
+use crate::hypervisor::{Disk, Vm, disk::utils};
 
 // Database
 use crate::database::*;
@@ -6,7 +6,7 @@ use crate::database::*;
 // Pretty print
 use bat::PrettyPrinter;
 use crossterm::{style::Stylize, terminal::size};
-use log::{log_enabled, Level};
+use log::{Level, log_enabled};
 
 // Filesystem manipulation
 use std::fs;
@@ -17,7 +17,7 @@ use std::convert::Into;
 
 use uuid::Uuid;
 
-use virshle_network::connection::{Connection, SshConnection, TcpConnection, UnixConnection, Uri};
+use virshle_network::connection::{Connection, TcpConnection, UnixConnection, Uri};
 
 // Global configuration
 use crate::config::init::MANAGED_DIR;
@@ -78,10 +78,6 @@ impl TryInto<Connection> for &Vm {
     fn try_into(self) -> Result<Connection, Self::Error> {
         let uri = self.vmm().get_socket_uri().unwrap();
         let conn = match Uri::new(&uri).unwrap() {
-            Uri::SshUri(v) => Connection::SshConnection(SshConnection {
-                uri: v,
-                ssh_handle: None,
-            }),
             Uri::LocalUri(v) => Connection::UnixConnection(UnixConnection { uri: v }),
             Uri::TcpUri(v) => Connection::TcpConnection(TcpConnection { uri: v }),
         };

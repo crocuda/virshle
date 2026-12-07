@@ -5,23 +5,24 @@ name = "build:disk:test"
 [[pipelines.steps]]
 name = "build base disk image"
 commands = [
-  # Update flake deps
-  # "nix flake update",
-
   # Build flake
   """
-  nix build ".#vm-xxs-test" \
-  --out-link ./result_vms_test \
+  nix run ".#disk-xxs-test" \
+  --out-link ./result_disk_test \
   --show-trace \
   """,
-  """
-  cp -f \ 
-  ./result_vms/nixos.img \
-  ~/Iso/nixos.efi.img
-  """,
+]
+[[pipelines.steps]]
+name = "copy disk images to cache"
+commands = [
+  # Copy to destinations
+  "cp -f ./result_vms/nixos.*.img /var/lib/virshle/cache/",
+  "cp -f ./result_vms/nixos.*.img ~/Iso",
   # Set permissions
-  "chmod +x ~/Iso/nixos.efi.img",
-  "chmod +w ~/Iso/nixos.efi.img",
+  "chmod +x /var/lib/virshle/cache/*",
+  "chmod +w /var/lib/virshle/cache/*",
+  "chmod +x ~/Iso/*",
+  "chmod +w ~/Iso/*",
 ]
 
 [[pipelines]]
@@ -31,17 +32,35 @@ name = "build base disk image"
 commands = [
   # Build flake
   """
-  nix build ".#vm" \
-    --out-link ./result_vms \
-    --show-trace \
+  nix build ".#disk-all" \
+    --out-link ./result_disk_all \
+    --show-trace
   """,
 ]
 [[pipelines.steps]]
 name = "copy disk images to cache"
 commands = [
   # Copy to destinations
-  "cp -f ./result_vms/nixos.*.img /var/lib/virshle/cache/",
-  "cp -f ./result_vms/nixos.*.img ~/Iso",
+  "cp -f ./result_disk_all/nixos.*.img /var/lib/virshle/cache/",
+  "cp -f ./result_disk_all/nixos.*.img ~/Iso",
+  # Set permissions
+  "chmod +x /var/lib/virshle/cache/*",
+  "chmod +w /var/lib/virshle/cache/*",
+  "chmod +x ~/Iso/*",
+  "chmod +w ~/Iso/*",
+]
+[pipelines.steps.options]
+mode = "continue"
+
+
+[[pipelines]]
+name = "copy:disk:all"
+[[pipelines.steps]]
+name = "copy disk images to cache"
+commands = [
+  # Copy to destinations
+  "cp -f ./result_disk_all/nixos.*.img /var/lib/virshle/cache/",
+  "cp -f ./result_disk_all/nixos.*.img ~/Iso",
   # Set permissions
   "chmod +x /var/lib/virshle/cache/*",
   "chmod +w /var/lib/virshle/cache/*",

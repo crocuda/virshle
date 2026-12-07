@@ -2,7 +2,7 @@ use super::info::{HostCpu, HostDisk, HostRam, NodeInfo};
 use crate::peer::Peer;
 use crate::utils::display;
 
-use virshle_network::{connection::ConnectionState, Uri};
+use virshle_network::{Uri, connection::ConnectionState};
 
 use owo_colors::OwoColorize;
 
@@ -16,12 +16,12 @@ use crate::config::{MAX_CPU_RESERVATION, MAX_DISK_RESERVATION, MAX_RAM_RESERVATI
 // Display
 use crate::utils::display::*;
 use tabled::{
-    settings::{disable::Remove, location::ByColumnName, Style, Width},
     Table, Tabled,
+    settings::{Style, Width, disable::Remove, location::ByColumnName},
 };
 
 // Error Handling
-use log::{log_enabled, Level};
+use log::{Level, log_enabled};
 use miette::Result;
 use virshle_error::VirshleError;
 
@@ -556,11 +556,6 @@ impl Peer {
     pub fn header(&self) -> Result<String, VirshleError> {
         let alias = self.alias.bright_purple().bold().to_string();
         let header: String = match Uri::new(&self.url)? {
-            Uri::SshUri(e) => format!(
-                "{alias} on {}@{}",
-                e.user.yellow().bold(),
-                e.host.green().bold()
-            ),
             Uri::LocalUri(e) => format!("{alias} on {}", "localhost".green().bold()),
             Uri::TcpUri(e) => format!(
                 "{alias} on {}{}",

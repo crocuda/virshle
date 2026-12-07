@@ -8,7 +8,7 @@ use std::str::FromStr;
 
 // Connection
 use virshle_network::connection::{
-    Connection, ConnectionHandle, SshConnection, TcpConnection, UnixConnection, Uri,
+    Connection, ConnectionHandle, TcpConnection, UnixConnection, Uri,
 };
 
 use serde::{Deserialize, Serialize};
@@ -76,10 +76,6 @@ impl TryInto<Connection> for &Peer {
     type Error = VirshleError;
     fn try_into(self) -> Result<Connection, Self::Error> {
         let conn = match Uri::new(&self.url)? {
-            Uri::SshUri(v) => Connection::SshConnection(SshConnection {
-                uri: v,
-                ssh_handle: None,
-            }),
             Uri::LocalUri(v) => Connection::UnixConnection(UnixConnection { uri: v }),
             Uri::TcpUri(v) => Connection::TcpConnection(TcpConnection { uri: v }),
         };

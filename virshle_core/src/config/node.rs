@@ -6,9 +6,7 @@ use std::path::PathBuf;
 use std::str::FromStr;
 
 // Ssh
-use rand_core::OsRng;
-// use rand::rngs::OsRng;
-use russh::keys::{ssh_key::Algorithm, PrivateKey, PublicKey};
+use russh::keys::{PrivateKey, PublicKey, ssh_key::Algorithm};
 
 // Error Handling
 use miette::Result;
@@ -99,7 +97,7 @@ impl Default for Node {
 }
 impl Node {
     fn default_with_keys() -> Self {
-        let key_pair = PrivateKey::random(&mut OsRng, Algorithm::Ed25519).unwrap();
+        let key_pair = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
         let public_key = Some(key_pair.public_key().to_openssh().unwrap());
         let private_key = Some(
             key_pair

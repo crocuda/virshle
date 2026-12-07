@@ -1,4 +1,4 @@
-use crate::{GetVmArgs, VmServiceServer};
+use crate::VmServiceServer;
 
 // Grpc
 use http::header::HeaderName;
@@ -52,11 +52,14 @@ pub async fn run() -> Result<(), VirshleError> {
     Ok(())
 }
 
-use crate::VmList;
+// use crate::VmList;
 #[tonic::async_trait]
 impl VmService for Server {
-    async fn get_vm(&self, request: Request<GetVmArgs>) -> Result<Response<VmList>, Status> {
-        let GetVmArgs { id, uuid, name } = request.into_inner();
-        Ok(())
+    async fn ping(&self, request: Request<()>) -> Result<Response<()>, Status> {
+        Ok(Response::new(()))
     }
+    // async fn get_vm(&self, request: Request<GetVmArgs>) -> Result<Response<VmList>, Status> {
+    //     let GetVmArgs { id, uuid, name } = request.into_inner();
+    //     Ok(())
+    // }
 }

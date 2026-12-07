@@ -1,7 +1,7 @@
 [package]
 name = "virshle_grpc"
 version = "0.3.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 thiserror.workspace = true
@@ -17,7 +17,6 @@ radicle-crypto.workspace = true
 
 virshle_error = { path = "../virshle_error" }
 virshle_core = { path = "../virshle_core" }
-virshle_network = { path = "../virshle_network" }
 
 tabled.workspace = true
 uuid = { version = "1.10.0", features = ["serde", "v4"] }
@@ -50,6 +49,7 @@ tower-http = { version = "0.7.0", features = [
   "cors",
 ], optional = true }
 http = "1.4.2"
+tonic-h3 = { version = "*", default-features = false, features = ["quinn"] }
 
 ## Cloud hypervisor and deps
 # vmm = { git = "https://github.com/cloud-hypervisor/cloud-hypervisor", tag = "v50.0", features = [

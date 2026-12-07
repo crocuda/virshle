@@ -22,13 +22,11 @@ use virshle_error::{LibError, VirshleError};
 pub enum Uri {
     LocalUri(LocalUri),
     // A connection to
-    SshUri(SshUri),
     TcpUri(TcpUri),
 }
 impl fmt::Display for Uri {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let string = match self {
-            Uri::SshUri(uri) => uri.to_string(),
             Uri::LocalUri(uri) => uri.to_string(),
             Uri::TcpUri(uri) => uri.to_string(),
         };
@@ -103,7 +101,6 @@ impl Uri {
     pub fn new(string: &str) -> Result<Self, VirshleError> {
         let url = Url::parse(string)?;
         match url.scheme() {
-            "ssh" => Ok(Self::SshUri(SshUri::new(string)?)),
             "unix" => Ok(Self::LocalUri(LocalUri::new(string)?)),
             "tcp" => Ok(Self::TcpUri(TcpUri::new(string)?)),
             _ => Err(LibError::builder()
@@ -115,37 +112,10 @@ impl Uri {
     }
     pub fn get_host(&self) -> Result<String, VirshleError> {
         let host = match self {
-            Uri::SshUri(e) => e.host.to_owned(),
             Uri::TcpUri(e) => e.host.to_owned(),
             Uri::LocalUri(_) => "localhost".to_owned(),
         };
         Ok(host)
-    }
-}
-impl SshUri {
-    /// Helper to easily parse a url with lacking segments into a virshle ssh uri.
-    pub fn new(url: &str) -> Result<SshUri, VirshleError> {
-        let url = Url::parse(url)?;
-
-        let mut uri = SshUri::default();
-        // Set host if some or fallback to default localhost.
-        if let Some(host) = url.host_str() {
-            uri.host = host.to_owned();
-        }
-        // Set username if some.
-        if !url.username().is_empty() {
-            uri.user = url.username().to_owned();
-        }
-        // An empty path is parsed as "/" by the Url lib.
-        // Set path if a non empty one is set.
-        if url.path() != "/" {
-            uri.path = url.path().to_owned();
-        }
-        // Set port if some.
-        if let Some(port) = url.port() {
-            uri.port = port.into();
-        }
-        Ok(uri)
     }
 }
 impl LocalUri {
@@ -186,19 +156,6 @@ mod tests {
         let uri = "unix:///path/to/socket";
         let url = Uri::LocalUri(LocalUri {
             path: "/path/to/socket".to_owned(),
-        });
-        let res = Uri::new(uri)?;
-        assert_eq!(url, res);
-        Ok(())
-    }
-    #[tokio::test]
-    async fn try_parse_ssh_uri() -> Result<()> {
-        let uri = "ssh://anon@server/path/to/socket";
-        let url = Uri::SshUri(SshUri {
-            user: "anon".to_owned(),
-            host: "server".to_owned(),
-            path: "/path/to/socket".to_owned(),
-            port: 22,
         });
         let res = Uri::new(uri)?;
         assert_eq!(url, res);
