@@ -1,9 +1,7 @@
 use super::{OvsBridge, OvsInterfaceType, OvsPort};
 // Error handling
-use log::{error, info};
-use miette::{IntoDiagnostic, Result};
-use pipelight_exec::Process;
-use virshle_error::{LibError, VirshleError, WrapError};
+use miette::Result;
+use virshle_error::{LibError, VirshleError};
 
 impl OvsBridge {
     pub fn get_port(&self, name: &str) -> Result<OvsPort, VirshleError> {

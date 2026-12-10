@@ -9,30 +9,20 @@ use super::interface::Bridge;
 // Reexport
 pub use translate::{OvsBridge, OvsInterface, OvsInterfaceType, OvsPort};
 
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, Value::Array};
-use std::collections::HashMap;
-use std::str::FromStr;
-use uuid::Uuid;
 
 // Network primitives
-use macaddr::MacAddr8;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 // Error handling
-use miette::{IntoDiagnostic, Result};
+use miette::Result;
 use pipelight_exec::Process;
 use tracing::{error, info};
-use virshle_error::{LibError, VirshleError, WrapError};
+use virshle_error::{LibError, VirshleError};
 
 // Cloud-hypervisor
 use crate::hypervisor::Vm;
 use crate::network::utils;
-use crate::network::InterfaceState;
 
 //Fs
-use std::fs;
-use std::path::Path;
 
 impl OvsBridge {
     /*

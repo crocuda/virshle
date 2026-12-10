@@ -1,5 +1,5 @@
 use crate::config::{Config, DhcpType, NetType, VmNet};
-use crate::hypervisor::{Vm, VmTable};
+use crate::hypervisor::Vm;
 use crate::network::{
     dhcp::{FakeDhcp, KeaDhcp, Lease},
     ip,
@@ -167,7 +167,7 @@ impl VmNetMethods<'_> {
 }
 
 impl VmNetMethods<'_> {
-    pub fn leases(&self) -> VmLeaseMethods {
+    pub fn leases(&self) -> VmLeaseMethods<'_> {
         VmLeaseMethods { vm: self.vm }
     }
 }

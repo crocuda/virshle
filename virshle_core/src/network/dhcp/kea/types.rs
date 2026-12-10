@@ -1,7 +1,7 @@
 // TODO: Refactor this fucking mess:
 // factorize functions!!
 
-use bon::{bon, builder};
+use bon::bon;
 
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;

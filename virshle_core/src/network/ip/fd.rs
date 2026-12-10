@@ -3,8 +3,7 @@ use std::os::fd::AsRawFd;
 use crate::network::utils::unix_name;
 
 // Error handling
-use miette::{IntoDiagnostic, Result};
-use tracing::debug;
+use miette::Result;
 use virshle_error::VirshleError;
 
 /*

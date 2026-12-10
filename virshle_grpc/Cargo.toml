@@ -1,11 +1,12 @@
 [package]
 name = "virshle_grpc"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 
 [dependencies]
 thiserror.workspace = true
 miette = { workspace = true, features = ["fancy"] }
+anyhow.workspace = true
 log.workspace = true
 env_logger.workspace = true
 tokio = { workspace = true, features = ["mio", "tracing"] }
@@ -16,7 +17,6 @@ bat.workspace = true
 radicle-crypto.workspace = true
 
 virshle_error = { path = "../virshle_error" }
-virshle_core = { path = "../virshle_core" }
 
 tabled.workspace = true
 uuid = { version = "1.10.0", features = ["serde", "v4"] }
@@ -24,7 +24,6 @@ convert_case = "0.10.0"
 owo-colors.workspace = true
 
 human_bytes = "0.4.3"
-rand = "0.9.0"
 regex = "1.10.6"
 
 url = "2.5.2"
@@ -33,23 +32,20 @@ macaddr = { version = "1.0.1", features = ["serde", "serde_std"] }
 futures = "0.3.31"
 users = "0.11.0"
 sysinfo = { version = "0.37.0", features = ["serde"] }
+crossterm.workspace = true
 
-tower = { version = "0.5.2", features = ["util"] }
 
 # Grpc
-tonic = { version = "0.14.6", default-features = false }
-prost = "0.14.4"
-tonic-prost = "0.14.6"
-tonic-web = { version = "0.14.6", optional = true }
+remoc = { version = "0.20.10", features = ["rch", "rtc"] }
+quinn = "0.11.12"
 
 # server deps (no eb)
+russh.workspace = true
+rand.workspace = true
+rcgen.workspace = true
+
 sha256 = { workspace = true, optional = true }
-tower-http = { version = "0.7.0", features = [
-  "trace",
-  "cors",
-], optional = true }
 http = "1.4.2"
-tonic-h3 = { version = "*", default-features = false, features = ["quinn"] }
 
 ## Cloud hypervisor and deps
 # vmm = { git = "https://github.com/cloud-hypervisor/cloud-hypervisor", tag = "v50.0", features = [
@@ -76,22 +72,10 @@ indexmap.workspace = true
 [dev-dependencies]
 pretty_assertions.workspace = true
 
-[build-dependencies]
-tonic-prost-build = { default-features = false, version = "0.14.6" }
-serde.workspace = true
-strum.workspace = true
-
 [features]
 default = ["server"]
-web = ["tonic/codegen"]
+web = []
 server = [
-  "tonic-prost-build/transport",
-  "tonic/transport",
-  "tonic/codegen",
-  "tonic/router",
-  "tonic-web",
-
-  "tower-http",
-  "tower-http/cors",
+  # "tokio",
   # "sha256",
 ]

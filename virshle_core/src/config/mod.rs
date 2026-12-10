@@ -24,23 +24,14 @@ use crate::peer::Peer;
 use bon::bon;
 use indexmap::IndexMap;
 use owo_colors::OwoColorize;
-use serde::{Deserialize, Serialize};
 use std::convert::Into;
-use std::fs;
-use std::path::Path;
 
 // Error Handling
-use log::{debug, info};
 use miette::Result;
 use virshle_error::{LibError, VirshleError};
 
-// Nodes maximum staturation values in %.
-pub const MAX_RAM_RESERVATION: f64 = 250_f64;
-pub const MAX_CPU_RESERVATION: f64 = 300_f64;
-pub const MAX_DISK_RESERVATION: f64 = 95_f64;
-
 /// The main virshle cli and daemon configuration struct.
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone)]
 pub struct Config {
     // Server
     /// The local node configuration

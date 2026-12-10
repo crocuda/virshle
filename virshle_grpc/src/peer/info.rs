@@ -2,7 +2,6 @@ use crate::Vm;
 use sysinfo::{Disks, System};
 
 use crate::config::VmTemplate;
-use crate::config::{MAX_CPU_RESERVATION, MAX_DISK_RESERVATION, MAX_RAM_RESERVATION};
 use crate::config::init::MANAGED_DIR;
 
 use crate::hypervisor::disk::utils;
@@ -10,12 +9,11 @@ use crate::hypervisor::disk::utils;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use virshle_network::connection::ConnectionState;
 
 // Error handling
-use miette::{IntoDiagnostic, Result};
+use miette::Result;
 use tracing::warn;
-use virshle_error::{LibError, VirshleError, WrapError};
+use virshle_error::{LibError, VirshleError};
 
 #[derive(Default, Debug, Clone, Deserialize, Serialize)]
 pub struct NodeInfo {

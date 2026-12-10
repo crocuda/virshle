@@ -1,27 +1,8 @@
 // Virshle daemon http Rest API
+pub mod methods;
+pub mod node;
+pub mod peer;
 pub mod server;
-pub mod vm_methods;
+pub mod utils;
 
-pub use route::{
-    vm_service_client::VmServiceClient,
-    vm_service_server::{VmService, VmServiceServer},
-};
-
-pub mod route {
-    use serde::{Deserialize, Serialize};
-    use strum::EnumIter;
-    use strum::{EnumString, IntoEnumIterator};
-
-    tonic::include_proto!("virshle");
-}
-
-#[cfg(test)]
-mod test {
-    use super::*;
-    use miette::Result;
-
-    #[test]
-    pub fn main() -> Result<()> {
-        Ok(())
-    }
-}
+pub use node::Node;

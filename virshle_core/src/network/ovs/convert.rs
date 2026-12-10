@@ -1,13 +1,10 @@
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Number, Value, Value::Array};
-use std::collections::HashMap;
-use std::str::FromStr;
-use uuid::Uuid;
+use serde_json::{Map, Number, Value};
 
-use virshle_error::{LibError, VirshleError, WrapError};
+use virshle_error::VirshleError;
 
 // Error handling
-use miette::{IntoDiagnostic, Result};
+use miette::Result;
 
 #[derive(Default, Clone, Debug, Serialize, Deserialize)]
 pub struct OvsResponse {

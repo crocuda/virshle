@@ -10,7 +10,7 @@ use std::path::Path;
 // Error Handling
 use log::{debug, info};
 use miette::Result;
-use virshle_error::{LibError, VirshleError};
+use virshle_error::VirshleError;
 
 /// XDG (Cross Desktop Group) directory
 pub const MANAGED_DIR: &'static str = "/var/lib/virshle";

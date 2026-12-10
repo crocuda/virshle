@@ -23,6 +23,7 @@ sea-orm.workspace = true
 
 virshle_error = { path = "../virshle_error" }
 virshle_network = { path = "../virshle_network" }
+virshle_grpc = { path = "../virshle_grpc" }
 
 pipelight_exec = "0.4.11"
 # pipelight_exec = { path = "../../pipelight/pipelight_exec" }
@@ -46,6 +47,7 @@ hyper = { version = "1.4.1", features = ["full"] }
 http-body-util = "0.1.2"
 hyper-util = "0.1.9"
 
+rcgen.workspace = true
 
 virshle_migration = { path = "../virshle_migration" }
 url = "2.5.2"

@@ -28,8 +28,6 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 // Socket
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use super::disk::Disk;

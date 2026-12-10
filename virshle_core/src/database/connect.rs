@@ -1,18 +1,16 @@
 // Sea orm
 // use indexmap::IndexMap;
-use super::entity::{prelude::*, *};
 
 use crate::config::init::MANAGED_DIR;
 use sea_orm::{
-    error::{ConnAcquireErr, DbErr},
     Database, DatabaseConnection,
 };
-use sea_orm::{prelude::*, sea_query::OnConflict, ActiveValue, InsertResult};
+use sea_orm::prelude::*;
 use std::path::Path;
 use virshle_migration::{Migrator, MigratorTrait};
 
 // Error Handling
-use miette::{Error, IntoDiagnostic, Result};
+use miette::Result;
 use virshle_error::VirshleError;
 
 pub fn get_db_url() -> Result<String, VirshleError> {

@@ -5,24 +5,17 @@ pub mod tap;
 use super::utils;
 
 use bon::builder;
-use libc::mntent;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, Value::Array};
-use std::collections::HashMap;
 use std::str::FromStr;
-use uuid::Uuid;
 
 // Network primitives
-use macaddr::MacAddr8;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 
 // Error handling
 use miette::{IntoDiagnostic, Result};
 use pipelight_exec::Process;
-use tracing::{error, info};
-use virshle_error::{LibError, VirshleError, WrapError};
+use virshle_error::{LibError, VirshleError};
 
-use super::InterfaceState;
 
 /// Output from "ip link" and "ip address"
 #[derive(Default, Clone, Debug, Serialize, Deserialize)]

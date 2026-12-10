@@ -16,7 +16,6 @@ pub use uuid::Uuid;
 
 // Mac
 use serde::{Deserialize, Serialize};
-use std::net::IpAddr;
 
 // "mkdir -p ./scripts/mnt/pipelight-init",
 // "mount -t ext4 -o loop ./scripts/pipelight-init.img ./scripts/mnt/pipelight-init",
@@ -26,7 +25,7 @@ use std::net::IpAddr;
 
 // Error handling
 use miette::Result;
-use tracing::{debug, info};
+use tracing::debug;
 use virshle_error::VirshleError;
 
 #[derive(Default, Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]

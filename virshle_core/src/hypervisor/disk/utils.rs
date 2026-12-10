@@ -7,13 +7,12 @@ use crate::exec::exec_cmds;
 use bytes::BytesMut;
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
-use std::path::Path;
 use sys_mount::{unmount, UnmountFlags};
-use sys_mount::{FilesystemType, Mount, MountFlags, SupportedFilesystems};
+use sys_mount::{FilesystemType, Mount, SupportedFilesystems};
 
 // Error Handling
-use log::{debug, error, info, trace};
-use miette::{IntoDiagnostic, Result};
+use log::{error, trace};
+use miette::Result;
 use virshle_error::{LibError, VirshleError};
 
 pub fn human_bytes(num: &u64) -> Result<String, VirshleError> {

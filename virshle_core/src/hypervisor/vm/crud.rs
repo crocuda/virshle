@@ -13,7 +13,7 @@ use std::path::Path;
 
 // Error Handling
 use miette::Result;
-use tracing::{error, info, trace};
+use tracing::info;
 use virshle_error::VirshleError;
 
 #[bon]

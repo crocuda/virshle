@@ -3,24 +3,20 @@ pub mod utils;
 pub use info::DiskInfo;
 
 // Struct
-use crate::config::DiskTemplate;
-use crate::hypervisor::vm::{InitData, UserData, Vm, VmData};
+use crate::hypervisor::vm::{InitData, Vm};
 
 // Filesystem
 // use tokio::fs::{self, File};
 // use tokio::io::AsyncWrite;
-use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::Path;
 
 // Cloud Hypervisor
-use uuid::Uuid;
 
 use serde::{Deserialize, Serialize};
 
 // Error Handling
-use log::{debug, error, info, trace};
-use miette::{IntoDiagnostic, Result};
+use miette::Result;
 use virshle_error::{LibError, VirshleError};
 
 #[derive(Default, Debug, Serialize, Deserialize, Clone, Eq, PartialEq, Hash)]

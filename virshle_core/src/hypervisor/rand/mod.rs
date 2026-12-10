@@ -1,11 +1,9 @@
-use std::fs;
-use std::path::Path;
 // Random
 use rand::prelude::IndexedRandom;
 
 // Error Handling
-use miette::{IntoDiagnostic, Result};
-use virshle_error::{LibError, VirshleError};
+use miette::Result;
+use virshle_error::VirshleError;
 
 pub fn random_place() -> Result<String, VirshleError> {
     let file = include_str!("places.md");

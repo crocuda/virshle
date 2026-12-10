@@ -1,13 +1,11 @@
-use crate::hypervisor::Vm;
 
 use owo_colors::OwoColorize;
 use pipelight_exec::{Process, Status};
-use std::collections::HashMap;
 
 // Error handling
-use miette::{IntoDiagnostic, Result};
-use tracing::{error, info, trace, warn};
-use virshle_error::{LibError, VirshleError, WrapError};
+use miette::Result;
+use tracing::trace;
+use virshle_error::{LibError, VirshleError};
 
 pub fn exec_cmds(tag: &str, cmds: Vec<String>) -> Result<(), VirshleError> {
     let tag = format!("[{tag}]");

@@ -37,6 +37,11 @@ pub enum VirshleError {
     ////////////////////////////////
     // Type convertion
     #[error(transparent)]
+    #[diagnostic(code(io::error))]
+    #[serde(skip)]
+    IoError(#[from] std::io::Error),
+
+    #[error(transparent)]
     #[diagnostic(code(parse::error))]
     #[serde(skip)]
     ParseIntError(#[from] std::num::ParseIntError),
@@ -67,22 +72,17 @@ pub enum VirshleError {
     CastError(#[from] CastError),
 
     #[error(transparent)]
-    #[diagnostic(code(virshle::io::error))]
-    #[serde(skip)]
-    IoError(#[from] std::io::Error),
-
-    #[error(transparent)]
-    #[diagnostic(code(virshle::io::error))]
+    #[diagnostic(code(utf8::error))]
     #[serde(skip)]
     Utf8Error(#[from] std::string::FromUtf8Error),
 
     #[error(transparent)]
-    #[diagnostic(code(virshle::io::error))]
+    #[diagnostic(code(uuid::error))]
     #[serde(skip)]
     UuidError(#[from] uuid::Error),
 
     #[error(transparent)]
-    #[diagnostic(code(virshle::csv::error))]
+    #[diagnostic(code(csv::error))]
     #[serde(skip)]
     CsvError(#[from] csv::Error),
 

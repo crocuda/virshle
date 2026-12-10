@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::hypervisor::{VmState, VmTable};
 
 // Ips
-use crate::config::{Config, VmNet, VmTemplate};
+use crate::config::VmNet;
 use crate::network::dhcp::Lease;
 use crate::network::utils;
 
@@ -25,7 +25,6 @@ use crate::config::init::MANAGED_DIR;
 
 // Error Handling
 use miette::Result;
-use tracing::debug;
 use virshle_error::{LibError, VirshleError};
 
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]

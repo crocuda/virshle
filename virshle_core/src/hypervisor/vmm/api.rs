@@ -11,13 +11,13 @@ use tokio::time::timeout;
 // Http
 use hyper::StatusCode;
 use virshle_network::{
-    connection::{Connection, ConnectionHandle, UnixConnection},
+    connection::Connection,
     http::{Rest, RestClient},
 };
 
 // Error Handling
-use miette::{IntoDiagnostic, Result};
-use tracing::{debug, error, info, trace};
+use miette::Result;
+use tracing::{debug, error, trace};
 use virshle_error::{LibError, VirshleError};
 
 // Convenience methods on top of raw simple cloud-hypervisor API methods.

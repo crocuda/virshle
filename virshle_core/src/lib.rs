@@ -6,9 +6,6 @@ pub mod config;
 
 pub mod utils;
 
-pub mod peer;
-pub use peer::{NodeInfo, Peer};
-
 /// Interact with host network configuration.
 pub mod network;
 pub use network::dhcp::KeaDhcp;

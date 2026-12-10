@@ -1,17 +1,9 @@
-use std::cmp::Ordering;
 
-use std::collections::HashMap;
-use virshle_network::connection::ConnectionState;
 
-use crate::peer::{NodeInfo, Peer};
 
 // Random
-use rand::prelude::IndexedRandom;
 
 // Error Handling
-use miette::Result;
-use tracing::warn;
-use virshle_error::{LibError, VirshleError};
 
 // /// If self node can create the requested template
 // pub async fn can_create_vm(vm_template: &VmTemplate) -> Result<(), VirshleError> {

@@ -2,16 +2,11 @@ use super::info::{HostCpu, HostDisk, HostRam, NodeInfo};
 use crate::peer::Peer;
 use crate::utils::display;
 
-use virshle_network::{Uri, connection::ConnectionState};
-
 use owo_colors::OwoColorize;
 
 use human_bytes::human_bytes;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
-
-// Globals
-use crate::config::{MAX_CPU_RESERVATION, MAX_DISK_RESERVATION, MAX_RAM_RESERVATION};
 
 // Display
 use crate::utils::display::*;
@@ -24,6 +19,42 @@ use tabled::{
 use log::{Level, log_enabled};
 use miette::Result;
 use virshle_error::VirshleError;
+
+#[derive(Default, Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Ord, PartialOrd)]
+pub enum ConnectionState {
+    /// Success: Connection established and daemon is up!
+    DaemonUp,
+
+    /// Uninitialized: Connection not established.
+    #[default]
+    Down,
+    // Warning: Small error
+    SshAuthError,
+    // Error
+    DaemonDown,
+    SocketNotFound,
+    /// Unknown network reason.
+    Unreachable,
+}
+impl ConnectionState {
+    pub fn display(&self) -> String {
+        let icon = "●";
+        let res = match self {
+            // Success
+            ConnectionState::DaemonUp => format!("{} Running", icon).green().to_string(),
+            // Uninitialized
+            ConnectionState::Down => format!("{} Down", icon).white().to_string(),
+            // Warning: small error
+            ConnectionState::SshAuthError => format!("{} SshAuthError", icon).yellow().to_string(),
+            // Error
+            ConnectionState::SocketNotFound => format!("{} SocketNotFound", icon).red().to_string(),
+            ConnectionState::DaemonDown => format!("{} DaemonDown", icon).red().to_string(),
+            // Unknown network reason.
+            ConnectionState::Unreachable => format!("{} Unreachable", icon).red().to_string(),
+        };
+        format!("{}", res)
+    }
+}
 
 #[derive(Default, Debug, Serialize, Deserialize, Clone, PartialOrd, PartialEq, Tabled)]
 pub struct CpuTable {

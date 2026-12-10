@@ -85,6 +85,10 @@
           #     "d '/var/lib/virshle' 2774 ${cfg.user} ${group} - -"
           #     "Z '/var/lib/virshle/cache' 2774 ${cfg.user} ${group} - -"
           #     "d '/var/lib/virshle/cache' 2774 ${cfg.user} ${group} - -"
+          #     "Z '/var/lib/virshle/keys' 2774 ${cfg.user} ${group} - -"
+          #     "d '/var/lib/virshle/keys' 2774 ${cfg.user} ${group} - -"
+          #     "Z '/var/lib/virshle/certs' 2774 ${cfg.user} ${group} - -"
+          #     "d '/var/lib/virshle/certs' 2774 ${cfg.user} ${group} - -"
           #   ];
           # ```
 

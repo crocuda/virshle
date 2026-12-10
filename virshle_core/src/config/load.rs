@@ -1,6 +1,5 @@
 use crate::config::{DhcpType, NodeConfig, Peer, TemplateConfig, UserData};
 use crate::hypervisor::vm::VmExtra;
-use crate::VmTemplate;
 
 use super::Config;
 
@@ -9,12 +8,11 @@ use once_cell::sync::Lazy;
 use std::sync::{Arc, RwLock};
 
 // Config
-use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use std::convert::TryInto;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 // Error Handling
 use miette::{Error, Result};

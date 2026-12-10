@@ -1,21 +1,18 @@
-use crate::network::dhcp::{KeaDhcp, Lease, kea::{types::RestResponse, RawLease}};
+use crate::network::dhcp::{KeaDhcp, Lease, kea::types::RestResponse};
 use crate::network::utils::{uuid_to_mac, uuid_to_duid};
 use crate::hypervisor::{Vm, VmTable};
 
-use bon::{bon, builder};
+use bon::bon;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, hash::Hash};
 
 use std::net::IpAddr;
 
-use virshle_network::{
-    connection::{Connection, TcpConnection},
-    http::{Rest, RestClient},
-};
+use virshle_network::http::Rest;
 
 // Error handling
 use miette::Result;
-use virshle_error::{LibError, VirshleError, WrapError};
+use virshle_error::VirshleError;
 
 #[serde_with::skip_serializing_none]
 #[derive(Default, Debug, Clone, Eq, PartialEq, Deserialize, Serialize)]

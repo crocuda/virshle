@@ -4,15 +4,13 @@ use crate::network::interface::Bridge;
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, Value::Array};
 use std::fmt;
 use uuid::Uuid;
 
 // Error handling
-use log::{debug, error, info};
-use miette::{IntoDiagnostic, Result};
+use miette::Result;
 use pipelight_exec::Process;
-use virshle_error::{LibError, VirshleError, WrapError};
+use virshle_error::{LibError, VirshleError};
 
 impl Bridge for OvsBridge {
     /// Get ovs network switches/bridges.

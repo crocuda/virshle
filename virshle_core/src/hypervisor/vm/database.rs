@@ -16,11 +16,10 @@ use sea_orm::{prelude::*, query::*, ActiveValue, InsertResult, IntoActiveModel};
 
 // Error Handling
 use miette::Result;
-use tracing::{error, info};
-use virshle_error::{LibError, VirshleError, WrapError};
+use virshle_error::{LibError, VirshleError};
 
 impl Vm {
-    pub async fn db(&mut self) -> Result<VmDbMethods, VirshleError> {
+    pub async fn db(&mut self) -> Result<VmDbMethods<'_>, VirshleError> {
         let db = connect_db().await?;
         Ok(VmDbMethods { vm: self, db })
     }

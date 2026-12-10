@@ -3,9 +3,7 @@ use std::str::FromStr;
 use uuid::Uuid;
 
 // Error handling
-use miette::{IntoDiagnostic, Result};
-use tracing::{debug, info, trace};
-use virshle_error::{LibError, VirshleError};
+use tracing::trace;
 
 /*
 * Shorten an interface name to Unix MAX_LENGTH.

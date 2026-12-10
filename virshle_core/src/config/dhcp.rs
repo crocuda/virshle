@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-use crate::network::dhcp::{FakeDhcp, IpPool, KeaDhcp};
+use crate::network::dhcp::{FakeDhcp, IpPool};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]

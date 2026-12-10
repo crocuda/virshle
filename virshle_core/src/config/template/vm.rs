@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use tabled::{Table, Tabled, settings::Style};
 use uuid::Uuid;
 use virshle_network::Uri;

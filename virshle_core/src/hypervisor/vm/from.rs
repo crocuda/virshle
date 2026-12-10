@@ -1,4 +1,4 @@
-use crate::hypervisor::{Disk, Vm, disk::utils};
+use crate::hypervisor::Vm;
 
 // Database
 use crate::database::*;
@@ -10,17 +10,13 @@ use log::{Level, log_enabled};
 
 // Filesystem manipulation
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
 
 use std::convert::Into;
 
-use uuid::Uuid;
 
 use virshle_network::connection::{Connection, TcpConnection, UnixConnection, Uri};
 
 // Global configuration
-use crate::config::init::MANAGED_DIR;
 
 // Error Handling
 use miette::Result;

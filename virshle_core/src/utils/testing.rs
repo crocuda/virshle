@@ -10,10 +10,9 @@ use pipelight_exec::{Process, Status};
 
 // Error Handling
 use miette::Result;
-use tracing::{debug, error, info, trace};
-use virshle_error::{LibError, VirshleError};
+use tracing::{debug, error};
+use virshle_error::VirshleError;
 
-use crate::Vm;
 
 /// Always print trace/logs inside test.
 #[builder(finish_fn = set)]

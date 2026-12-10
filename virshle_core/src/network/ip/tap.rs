@@ -1,24 +1,15 @@
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, Value::Array};
-use std::collections::HashMap;
-use std::str::FromStr;
-use uuid::Uuid;
 
 // Network primitives
 use macaddr::MacAddr6;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 // Error handling
-use miette::{IntoDiagnostic, Result};
-use tracing::{error, info, trace, warn};
-use virshle_error::{LibError, VirshleError, WrapError};
+use miette::Result;
+use virshle_error::VirshleError;
 
 // Process
 use crate::exec::exec_cmds;
 
 use crate::network::{
-    interface,
-    ip::{get_interfaces, get_main_interface},
     ovs::OvsBridge,
     utils,
 };
