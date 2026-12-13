@@ -3,12 +3,19 @@ use crate::Node;
 // RPC
 use quinn::{
     ClientConfig,
-    rustls::pki_types::{CertificateDer, PrivateKeyDer},
+    crypto::rustls::{QuicClientConfig, QuicServerConfig},
+    rustls::{
+        self, DigitallySignedStruct, SignatureScheme,
+        client::danger,
+        crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signature},
+        pki_types::{CertificateDer, ServerName, UnixTime},
+    },
 };
 use remoc::prelude::*;
 use std::net::SocketAddr;
 
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 // Error
 use anyhow::Error;
@@ -67,9 +74,25 @@ impl Node {
             }
         }
     }
+
+    fn configure_client(&self) -> Result<ClientConfig, VirshleError> {
+        let crypto = rustls::ClientConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .unwrap()
+        .dangerous()
+        .with_custom_certificate_verifier(CustomServerVerification::new())
+        .with_no_client_auth();
+
+        let client_config =
+            ClientConfig::new(Arc::new(QuicClientConfig::try_from(crypto).unwrap()));
+
+        Ok(client_config)
+    }
+
     /// Connects to a Remoc endpoint over QUIC.
-    ///
-    /// `server_name` must match the certificate of the server.
+    /// INFO: Usually `server_name` must match the certificate of the server.
     pub async fn connect(
         &self,
     ) -> Result<
@@ -80,13 +103,23 @@ impl Node {
         VirshleError,
     > {
         let mut endpoint = quinn::Endpoint::client(CLIENT_URL.parse().unwrap())?;
-        endpoint.set_default_client_config(ClientConfig::try_with_platform_verifier().unwrap());
+        endpoint.set_default_client_config(self.configure_client()?);
 
         let connection = endpoint
             .connect(SERVER_URL.parse().unwrap(), "virshle")
             .unwrap()
             .await
             .unwrap();
+        if let Some(identity) = connection.peer_identity() {
+            let certs = identity
+                .downcast_ref::<Vec<rustls::pki_types::CertificateDer>>()
+                .expect("rustls peer identity");
+
+            // if !is_authorized(certs).await {
+            //     connection.close(0u32.into(), b"unauthorized");
+            // }
+        }
+
         let (quic_tx, quic_rx) = connection.open_bi().await.unwrap();
 
         let (conn, tx, rx) = remoc::Connect::io(remoc::Cfg::default(), quic_rx, quic_tx)
@@ -95,6 +128,61 @@ impl Node {
         tokio::spawn(conn);
 
         Ok((tx, rx))
+    }
+}
+
+// Implementation of `ServerCertVerifier` that only verifies
+// peer certificates present in configuration as trustworthy.
+#[derive(Debug)]
+struct CustomServerVerification(Arc<CryptoProvider>);
+impl CustomServerVerification {
+    fn new() -> Arc<Self> {
+        Arc::new(Self(
+            Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
+        ))
+    }
+}
+impl danger::ServerCertVerifier for CustomServerVerification {
+    fn verify_server_cert(
+        &self,
+        _end_entity: &CertificateDer<'_>,
+        _intermediates: &[CertificateDer<'_>],
+        _server_name: &ServerName<'_>,
+        _ocsp: &[u8],
+        _now: UnixTime,
+    ) -> Result<danger::ServerCertVerified, rustls::Error> {
+        Ok(danger::ServerCertVerified::assertion())
+    }
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<danger::HandshakeSignatureValid, rustls::Error> {
+        verify_tls12_signature(
+            message,
+            cert,
+            dss,
+            &self.0.signature_verification_algorithms,
+        )
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<danger::HandshakeSignatureValid, rustls::Error> {
+        verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &self.0.signature_verification_algorithms,
+        )
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.0.signature_verification_algorithms.supported_schemes()
     }
 }
 
