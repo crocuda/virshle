@@ -1,4 +1,4 @@
-use crate::Node;
+use super::{Node, Peer};
 
 // RPC
 use quinn::{
@@ -33,9 +33,11 @@ pub struct MyInitialReq {}
 
 impl Node {
     pub async fn serve(&self) -> Result<(), VirshleError> {
-        let config =
-            quinn::ServerConfig::with_single_cert(self.certificate_der()?, self.private_key_der()?)
-                .unwrap();
+        let config = quinn::ServerConfig::with_single_cert(
+            self.certificates_der()?,
+            self.private_key_der()?,
+        )
+        .unwrap();
         let endpoint = quinn::Endpoint::server(config, SERVER_URL.parse().unwrap())?;
 
         while let Some(incoming) = endpoint.accept().await {
@@ -76,13 +78,14 @@ impl Node {
     }
 
     fn configure_client(&self) -> Result<ClientConfig, VirshleError> {
+        let peers: Vec<Peer> = vec![];
         let crypto = rustls::ClientConfig::builder_with_provider(Arc::new(
             rustls::crypto::aws_lc_rs::default_provider(),
         ))
         .with_protocol_versions(&[&rustls::version::TLS13])
         .unwrap()
         .dangerous()
-        .with_custom_certificate_verifier(CustomServerVerification::new())
+        .with_custom_certificate_verifier(CustomServerVerification::new(&self, &peers))
         .with_no_client_auth();
 
         let client_config =
@@ -134,12 +137,18 @@ impl Node {
 // Implementation of `ServerCertVerifier` that only verifies
 // peer certificates present in configuration as trustworthy.
 #[derive(Debug)]
-struct CustomServerVerification(Arc<CryptoProvider>);
+struct CustomServerVerification {
+    crypto: Arc<CryptoProvider>,
+    node: Arc<Node>,
+    peers: Arc<Vec<Peer>>,
+}
 impl CustomServerVerification {
-    fn new() -> Arc<Self> {
-        Arc::new(Self(
-            Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
-        ))
+    fn new(node: &Node, peers: &Vec<Peer>) -> Arc<Self> {
+        Arc::new(Self {
+            crypto: Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
+            node: Arc::new(node.to_owned()),
+            peers: Arc::new(peers.to_owned()),
+        })
     }
 }
 impl danger::ServerCertVerifier for CustomServerVerification {
@@ -151,6 +160,10 @@ impl danger::ServerCertVerifier for CustomServerVerification {
         _ocsp: &[u8],
         _now: UnixTime,
     ) -> Result<danger::ServerCertVerified, rustls::Error> {
+        // Node is connecting to self.
+        if _end_entity == &self.node.certificate_der().unwrap() {
+            return Ok(danger::ServerCertVerified::assertion());
+        }
         Ok(danger::ServerCertVerified::assertion())
     }
     fn verify_tls12_signature(
@@ -163,7 +176,7 @@ impl danger::ServerCertVerifier for CustomServerVerification {
             message,
             cert,
             dss,
-            &self.0.signature_verification_algorithms,
+            &self.crypto.signature_verification_algorithms,
         )
     }
 
@@ -177,33 +190,37 @@ impl danger::ServerCertVerifier for CustomServerVerification {
             message,
             cert,
             dss,
-            &self.0.signature_verification_algorithms,
+            &self.crypto.signature_verification_algorithms,
         )
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-        self.0.signature_verification_algorithms.supported_schemes()
+        self.crypto
+            .signature_verification_algorithms
+            .supported_schemes()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::grpc::node::parse;
     use miette::{IntoDiagnostic, Result};
 
     use pretty_assertions::assert_eq;
 
     #[tokio::test]
     async fn server_ping() -> Result<()> {
+        // Create default node with static keys and cert.
         let node = Node::default();
+
         // Run RPC server in separate thread.
         let node_clone = node.clone();
         let server_handle =
             tokio::spawn(async move { node_clone.serve().await.into_diagnostic().unwrap() });
 
+        // Test client methods
         node.connect().await?;
-
-        // Test methods
 
         // Stop server.
         server_handle.abort();

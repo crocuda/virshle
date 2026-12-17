@@ -4,10 +4,8 @@ use std::fs;
 use std::path::Path;
 
 use crate::config::UserData;
-use crate::hypervisor::{
-    disk::{Disk, InitDisk},
-    Vm,
-};
+use crate::disk::{Disk, InitDisk};
+use crate::hypervisor::Vm;
 use crate::network::utils::{uuid_to_duid, uuid_to_mac};
 
 use unindent::unindent;
@@ -223,7 +221,7 @@ mod test {
                 hostname: "izuku_midoryia".to_owned(),
             }),
             user_data: Some(UserData {
-                user: vec![User {
+                users: vec![User {
                     name: "anon".to_owned(),
                     ssh: Some(SshParams {
                         authorized_keys: vec!["ssh-ed25519 AAAAD3N".to_owned()],

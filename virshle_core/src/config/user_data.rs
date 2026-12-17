@@ -3,21 +3,45 @@ use serde::{Deserialize, Serialize};
 use bon::bon;
 use uuid::Uuid;
 
+use std::fs;
+
 // Database
 use crate::database;
 use crate::database::connect_db;
 use crate::database::entity::*;
-use sea_orm::{prelude::*, ActiveValue, InsertResult, IntoActiveModel};
+use sea_orm::{ActiveValue, InsertResult, IntoActiveModel, prelude::*};
 
 // Error handling
 use miette::Result;
-use virshle_error::{LibError, VirshleError};
+use virshle_error::{CastError, LibError, TomlError, VirshleError};
 
 #[derive(Default, Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 pub struct UserData {
     pub users: Vec<User>,
-    /// Only purpose is to remain in database for further VM identification.
+
+    /// Integration with Crocuda_VPS
+    ///
+    /// The only purpose of this field
+    /// is to remain in database for further VM identification,
+    /// by a third party (ex: Crocuda_VPS).
     pub account: Option<Account>,
+}
+impl UserData {
+    pub fn from_file(path: &str) -> Result<Self, VirshleError> {
+        let string = fs::read_to_string(path)?;
+        Self::from_toml(&string)
+    }
+    pub fn from_toml(string: &str) -> Result<Self, VirshleError> {
+        let res = toml::from_str::<Self>(&string);
+        let item = match res {
+            Ok(res) => res,
+            Err(e) => {
+                let err = CastError::TomlError(TomlError::new(e, &string));
+                return Err(err.into());
+            }
+        };
+        Ok(item)
+    }
 }
 #[derive(Default, Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 pub struct User {

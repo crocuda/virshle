@@ -6,9 +6,9 @@ use uuid::Uuid;
 use tracing::trace;
 
 /*
-* Shorten an interface name to Unix MAX_LENGTH.
-* Unix iface can' have names longer than 15 chars.
-*/
+ * Shorten an interface name to Unix MAX_LENGTH.
+ * Unix iface can' have names longer than 15 chars.
+ */
 pub fn unix_name(name: &str) -> String {
     let res = if name.len() > 15 {
         name[..15].to_owned()
@@ -83,6 +83,7 @@ pub fn uuid_to_duid(uuid: &Uuid) -> String {
 #[cfg(test)]
 mod test {
     use super::*;
+    use miette::Result;
     use pretty_assertions::assert_eq;
 
     #[test]

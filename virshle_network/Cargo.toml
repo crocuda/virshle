@@ -17,10 +17,8 @@ uuid = { version = "1.10.0", features = ["serde", "v4"] }
 convert_case = "0.10.0"
 owo-colors.workspace = true
 
-# Ssh
-russh.workspace = true
 # Http
-reqwest = "0.13.1"
+reqwest.workspace = true
 hyper = { version = "1.4.1", features = ["full"] }
 http-body-util = "0.1.2"
 hyper-util = "0.1.9"

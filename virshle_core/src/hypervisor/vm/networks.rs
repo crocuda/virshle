@@ -1,7 +1,7 @@
-use crate::config::{Config, DhcpType, NetType, VmNet};
+use crate::config::{Config, NetType, VmNet};
 use crate::hypervisor::Vm;
 use crate::network::{
-    dhcp::{FakeDhcp, KeaDhcp, Lease},
+    dhcp::{self, Dhcp, KeaDhcp, Lease, MockDhcp},
     ip,
     ovs::{OvsBridge, OvsPort},
 };
@@ -178,14 +178,14 @@ impl VmLeaseMethods<'_> {
     /// Delete Vm dhcp ipv4 and ipv6 leases .
     pub async fn delete_all(&self) -> Result<(), VirshleError> {
         match Config::get()?.dhcp {
-            Some(DhcpType::Fake(fake_dhcp_config)) => {
+            Some(Dhcp::Mock(mock_dhcp)) => {
                 if let Some(id) = self.vm.id {
-                    FakeDhcp::delete_leases(id.try_into().unwrap()).await?;
+                    MockDhcp::delete_leases(id.try_into().unwrap()).await?;
                 }
             }
-            Some(DhcpType::Kea(kea_dhcp_config)) => {
-                let mut cli = KeaDhcp::builder().config(kea_dhcp_config).build().await?;
-                let leases = cli
+            Some(Dhcp::Kea(kea_dhcp_config)) => {
+                let api = KeaDhcp::default().api()?;
+                let leases = api
                     .lease()
                     .get()
                     .many()
@@ -194,7 +194,7 @@ impl VmLeaseMethods<'_> {
                     .vm(self.vm.clone())
                     .exec()
                     .await?;
-                cli.lease()
+                api.lease()
                     .delete()
                     .many()
                     .leases(leases)
@@ -213,9 +213,9 @@ impl VmLeaseMethods<'_> {
         let mut leases: Vec<Lease> = vec![];
         let config = Config::get()?;
         match config.dhcp {
-            Some(DhcpType::Kea(kea_dhcp_config)) => {
-                let mut cli = KeaDhcp::builder().config(kea_dhcp_config).build().await?;
-                leases = cli
+            Some(Dhcp::Kea(kea_dhcp_config)) => {
+                let api = KeaDhcp::default().api()?;
+                leases = api
                     .lease()
                     .get()
                     .many()

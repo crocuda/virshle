@@ -2,9 +2,12 @@
 #![allow(unused_variables)]
 #![allow(unused_must_use)]
 
-pub mod config;
+mod grpc;
+pub use grpc::{Node, Peer};
 
 pub mod utils;
+
+pub mod disk;
 
 /// Interact with host network configuration.
 pub mod network;
@@ -12,10 +15,13 @@ pub use network::dhcp::KeaDhcp;
 
 /// Interact with cloud hypervisor processes and API.
 pub mod hypervisor;
-pub use hypervisor::disk::utils::{human_bytes, reverse_human_bytes};
-pub use hypervisor::{Vm, VmInfo, VmState, VmTable};
+pub use hypervisor::{
+    vm::{Vm, VmInfo, VmTable, VmTemplate},
+    vmm::VmState,
+};
 
-pub use config::{Account, Config, Node, VmTemplate};
+pub mod config;
+pub use config::{Account, Config};
 
 pub mod exec;
 

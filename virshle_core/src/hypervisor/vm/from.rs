@@ -1,5 +1,12 @@
 use crate::hypervisor::Vm;
 
+// Http REST
+use core::time::Duration;
+use reqwest::{
+    Client, ClientBuilder,
+    header::{HeaderMap, HeaderValue},
+};
+
 // Database
 use crate::database::*;
 
@@ -12,11 +19,6 @@ use log::{Level, log_enabled};
 use std::fs;
 
 use std::convert::Into;
-
-
-use virshle_network::connection::{Connection, TcpConnection, UnixConnection, Uri};
-
-// Global configuration
 
 // Error Handling
 use miette::Result;
@@ -57,28 +59,34 @@ impl TryInto<Vm> for &vm::Model {
         Ok(vm)
     }
 }
-impl TryInto<Connection> for Vm {
+impl TryInto<Client> for Vm {
     type Error = VirshleError;
-    fn try_into(self) -> Result<Connection, Self::Error> {
+    fn try_into(self) -> Result<Client, Self::Error> {
         (&self).try_into()
     }
 }
-impl TryInto<Connection> for &mut Vm {
+impl TryInto<Client> for &mut Vm {
     type Error = VirshleError;
-    fn try_into(self) -> Result<Connection, Self::Error> {
+    fn try_into(self) -> Result<Client, Self::Error> {
         (&*self).try_into()
     }
 }
-impl TryInto<Connection> for &Vm {
+impl TryInto<Client> for &Vm {
     type Error = VirshleError;
-    fn try_into(self) -> Result<Connection, Self::Error> {
-        let uri = self.vmm().get_socket_uri().unwrap();
-        let conn = match Uri::new(&uri).unwrap() {
-            Uri::LocalUri(v) => Connection::UnixConnection(UnixConnection { uri: v }),
-            Uri::TcpUri(v) => Connection::TcpConnection(TcpConnection { uri: v }),
-        };
-        trace!("created connection for vm: {}", self.uuid);
-        Ok(conn)
+    fn try_into(self) -> Result<Client, Self::Error> {
+        let mut headers = HeaderMap::new();
+        headers.insert("server", HeaderValue::from_static("Virshle"));
+
+        let path = self.vmm().get_socket_path().unwrap();
+        let client = Client::builder()
+            .default_headers(headers)
+            .brotli(true)
+            .connect_timeout(Duration::from_millis(1000))
+            .pool_idle_timeout(Duration::from_millis(1000))
+            .unix_socket(path)
+            .build()?;
+        trace!("created reqwest client for vm: {}", self.uuid);
+        Ok(client)
     }
 }
 

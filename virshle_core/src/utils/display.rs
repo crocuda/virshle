@@ -1,23 +1,19 @@
 // Time
 use chrono::{NaiveDateTime, TimeDelta};
-use human_bytes::human_bytes;
-
-// Colors
-use owo_colors::OwoColorize;
 
 // Net
 use crossterm::{style::Stylize, terminal::size};
 use std::net::IpAddr;
 use uuid::Uuid;
 
-// Error Handling
-use log::{log_enabled, Level};
-use miette::Result;
-
 use tabled::{
-    settings::{disable::Remove, object::Columns, Style},
     Table, Tabled,
+    settings::{Style, disable::Remove, object::Columns},
 };
+
+// Error Handling
+use log::{Level, log_enabled};
+use miette::Result;
 
 /// Format a Vec<T> to Table.
 pub fn default<T>(vec: Vec<T>) -> Result<()>
@@ -52,7 +48,8 @@ pub fn display_duration(delta: &TimeDelta) -> String {
     }
     parsed
 }
-// Convert from B.
+
+/// Convert from B.
 pub fn display_some_bytes(bytes: &Option<u64>) -> String {
     if let Some(bytes) = bytes {
         display_bytes(&bytes)
@@ -61,13 +58,13 @@ pub fn display_some_bytes(bytes: &Option<u64>) -> String {
     }
 }
 pub fn display_bytes(vram: &u64) -> String {
-    let res = human_bytes(vram.to_owned() as f64);
+    let res = human_bytes::human_bytes(vram.to_owned() as f64);
     format!("{}", res)
 }
 
-// Convert cloud-hypervisor ram from MiB.
+/// Convert cloud-hypervisor ram from MiB.
 pub fn display_vram(vram: &u64) -> String {
-    let res = human_bytes((vram * u64::pow(1024, 3)) as f64);
+    let res = human_bytes::human_bytes((vram * u64::pow(1024, 3)) as f64);
     format!("{}", res)
 }
 
@@ -78,6 +75,7 @@ pub fn display_some_num(num: &Option<u64>) -> String {
         format!("")
     }
 }
+
 pub fn display_some_bool(b: &Option<bool>) -> String {
     if let Some(b) = b {
         format!("{}", b)

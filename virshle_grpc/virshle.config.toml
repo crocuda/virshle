@@ -1,7 +1,0 @@
-[node]
-alias = "default-test-1"
-private_key = "./keys/default"
-
-[[peer]]
-hostname = "v0"
-public_key = "./keys/default.pub"

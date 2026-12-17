@@ -1,19 +1,18 @@
 /*
-* This file is a loose mapping to cloud-hypervisor(ch) types.
-*
-* Types in here are only use to convert
-* simple virshle types into cloud-hypervisor types
-*
-* We can then generate a json,
-* to be sent to cloud-hypervisor http api,
-* in just a few lines.
-*/
-use crate::config::{Config, DhcpType, NetType};
-use crate::hypervisor::{
-    disk::{utils::reverse_human_bytes, Disk},
-    vm::Vm,
-};
-use crate::network::utils;
+ * This file is a loose mapping to cloud-hypervisor(ch) types.
+ *
+ * Types in here are only use to convert
+ * simple virshle types into cloud-hypervisor types
+ *
+ * We can then generate a json,
+ * to be sent to cloud-hypervisor http api,
+ * in just a few lines.
+ */
+use crate::config::{Config, NetType};
+use crate::disk::Disk;
+use crate::hypervisor::vm::Vm;
+use crate::network::{dhcp::Dhcp, utils};
+use crate::utils::reverse_human_bytes;
 
 use owo_colors::OwoColorize;
 use serde::{Deserialize, Serialize};
@@ -166,9 +165,9 @@ pub enum VhostMode {
 
 // Http API
 /*
-* Following types are use to convert http api responses
-* to simpler structs for virshle to display.
-*/
+ * Following types are use to convert http api responses
+ * to simpler structs for virshle to display.
+ */
 
 /// The state of the Vm returned by the Vmm.
 #[derive(Default, Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -324,8 +323,8 @@ impl VmConfig {
                 let mut ip: Option<IpAddr> = None;
                 let mut mask: Option<IpAddr> = None;
                 match Config::get()?.dhcp {
-                    Some(DhcpType::Fake(fake_dhcp)) => {
-                        if let Some(pool) = fake_dhcp.pool.get(&net.name) {
+                    Some(Dhcp::Mock(mock_dhcp)) => {
+                        if let Some(pool) = mock_dhcp.pool.get(&net.name) {
                             ip = Some(pool.get_random_unleased_ip().await?);
                             mask = Some(pool.get_mask()?);
                         }

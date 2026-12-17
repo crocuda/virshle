@@ -31,7 +31,6 @@ use owo_colors::OwoColorize;
 use serde::{Deserialize, Serialize};
 
 // Stream
-use russh::{ChannelStream, client::Msg};
 use tokio::net::{TcpStream, UnixStream};
 
 use std::future::Future;

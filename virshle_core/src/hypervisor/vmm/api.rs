@@ -1,19 +1,17 @@
 use super::VmmMethods;
+
 use crate::config::init::MANAGED_DIR;
 use crate::hypervisor::{
-    vmm::{NetConfig, VmConfig, VmInfoResponse, VmRemoveDeviceData, VmState},
     Vm,
+    vmm::{NetConfig, VmConfig, VmInfoResponse, VmRemoveDeviceData, VmState},
 };
+
+// Http
+use reqwest::{Client, StatusCode};
 
 use std::path::Path;
 use std::time;
 use tokio::time::timeout;
-// Http
-use hyper::StatusCode;
-use virshle_network::{
-    connection::Connection,
-    http::{Rest, RestClient},
-};
 
 // Error Handling
 use miette::Result;
@@ -24,14 +22,9 @@ use virshle_error::{LibError, VirshleError};
 impl VmmMethods<'_> {
     /// Return vm vsocket path for host guest (ssh) communication.
     /// Return vm socket path for ch REST API communication.
-    pub fn get_socket(&self) -> Result<String, VirshleError> {
+    pub fn get_socket_path(&self) -> Result<String, VirshleError> {
         let path = format!("{MANAGED_DIR}/vm/{}/ch.sock", self.vm.uuid);
         Ok(path)
-    }
-    pub fn get_socket_uri(&self) -> Result<String, VirshleError> {
-        let socket = self.get_socket().unwrap();
-        let uri = format!("unix://{socket}");
-        Ok(uri)
     }
     pub async fn wait_until_socket_up(&self) -> Result<(), VirshleError> {
         let time: u64 = 2000;
@@ -50,7 +43,7 @@ impl VmmMethods<'_> {
     }
     async fn _wait_until_socket_up(&self) -> Result<(), VirshleError> {
         // Wait until socket is created
-        let socket = &self.get_socket()?;
+        let socket = &self.get_socket_path()?;
         let path = Path::new(socket);
         while !path.exists() {
             tokio::time::sleep(tokio::time::Duration::from_millis(25)).await;
@@ -94,19 +87,17 @@ impl VmmMethods<'_> {
 
 impl VmmMethods<'_> {
     pub fn api(&self) -> Result<VmmApiMethods<'_>, VirshleError> {
-        let conn: Connection = self.vm.try_into()?;
-        let mut rest: RestClient = conn.into();
-        rest.base_url("/api/v1");
-        rest.ping_url(&format!("{}{}", "/api/v1", "/vmm.ping"));
+        let client: Client = self.vm.try_into()?;
+        // rest.base_url("/api/v1");
         Ok(VmmApiMethods {
             vm: self.vm,
-            client: rest,
+            client,
         })
     }
 }
 pub struct VmmApiMethods<'a> {
     vm: &'a Vm,
-    client: RestClient,
+    client: Client,
 }
 /// See cloud-hypervisor docs/api
 /// Some methods doesn't expect any answer in body.
@@ -115,7 +106,10 @@ impl VmmApiMethods<'_> {
     /// this means cloud-hypervisor is dead.
     /// We should start a new viable process.
     pub async fn ping(&mut self) -> Result<(), VirshleError> {
-        self.client.ping().await?;
+        self.client
+            .get("http://localhost/api/v1/vmm.ping")
+            .send()
+            .await?;
         Ok(())
     }
     /// Create the virtual machine process, but do not boot.
@@ -125,24 +119,27 @@ impl VmmApiMethods<'_> {
         debug!("Pushing config to vmm: {:#?}", config);
 
         let endpoint = "/vm.create";
-        let res = self.client.put::<VmConfig>(endpoint, Some(config)).await?;
+        let res = self
+            .client
+            .put("http://localhost/api/v1/vm.create")
+            .json::<Option<VmConfig>>(&Some(config))
+            .send()
+            .await?;
 
         Ok(())
     }
-    /// Get info about the vm.
-    pub async fn info(&mut self) -> Result<VmInfoResponse, VirshleError> {
-        let data = self._info().await?;
-        let data: VmInfoResponse = serde_json::from_str(&data)?;
-        Ok(data)
-    }
     /// Get info about the vm as json.
-    pub async fn _info(&mut self) -> Result<String, VirshleError> {
+    pub async fn info(&mut self) -> Result<VmInfoResponse, VirshleError> {
         // Safeguard
         self.ping().await?;
-        let endpoint = "/vm.info";
-        let res = self.client.get(endpoint).await?;
-        let data = &res.to_string().await?;
-        Ok(data.to_owned())
+        let res: VmInfoResponse = self
+            .client
+            .get("http://localhost/api/v1/vm.info")
+            .send()
+            .await?
+            .json()
+            .await?;
+        Ok(res)
     }
     /// Return vm state,
     /// or the default state if couldn't connect to vm.
@@ -151,13 +148,17 @@ impl VmmApiMethods<'_> {
         let endpoint = "/vm.info";
         let state: VmState;
 
-        match self.client.get(endpoint).await {
+        match self
+            .client
+            .get("http://localhost/api/v1/vm.info")
+            .send()
+            .await
+        {
             Ok(res) => {
                 state = match res.status() {
                     StatusCode::OK => {
-                        let data = &res.to_string().await?;
-                        let data: VmInfoResponse = serde_json::from_str(&data)?;
-                        VmState::from(data.state)
+                        let res: VmInfoResponse = res.json().await?;
+                        res.state
                     }
                     StatusCode::INTERNAL_SERVER_ERROR => VmState::NotCreated,
                     _ => VmState::NotCreated,
@@ -176,12 +177,18 @@ impl VmmApiMethods<'_> {
         // Safeguard
         self.ping().await?;
         let endpoint = "/vm.boot";
-        let res = self.client.put::<()>(endpoint, None).await?;
+        let res = self
+            .client
+            .put("http://localhost/api/v1/vm.boot")
+            .json::<()>(&())
+            .send()
+            .await?;
+
         if res.status().is_success() {
-            let msg = &res.to_string().await?;
-            trace!("{}", &msg);
+            let msg = &res.text().await?;
+            trace!("{}", msg);
         } else {
-            let err_msg = &res.to_string().await?;
+            let err_msg = &res.text().await?;
             error!("{}", &err_msg);
             let message = "Couldn't boot vm.";
             return Err(LibError::builder()
@@ -196,8 +203,12 @@ impl VmmApiMethods<'_> {
     pub async fn pause(&mut self) -> Result<(), VirshleError> {
         // Safeguard
         self.ping().await?;
-        let endpoint = "/vm.pause";
-        let res = self.client.put::<()>(endpoint, None).await?;
+        let res = self
+            .client
+            .put("http://localhost/api/v1/vm.pause")
+            .json::<()>(&())
+            .send()
+            .await?;
         trace!("paused vm {}", self.vm.name);
         Ok(())
     }
@@ -205,42 +216,50 @@ impl VmmApiMethods<'_> {
     pub async fn delete(&mut self) -> Result<(), VirshleError> {
         // Safeguard
         self.ping().await?;
-        let endpoint = "/vm.delete";
-        let res = self.client.put::<()>(endpoint, None).await?;
+        let res = self
+            .client
+            .put("http://localhost/api/v1/vm.delete")
+            .json::<()>(&())
+            .send()
+            .await?;
         Ok(())
     }
     pub async fn shutdown(&mut self) -> Result<(), VirshleError> {
         // Safeguard
         self.ping().await?;
-        let endpoint = "/vm.shutdown";
-        let res = self.client.put::<()>(endpoint, None).await?;
+        let res = self
+            .client
+            .put("http://localhost/api/v1/vm.shutdown")
+            .json::<()>(&())
+            .send()
+            .await?;
         Ok(())
     }
     /// Remove a device from Vm.
     pub async fn remove_device(&mut self, device_id: &str) -> Result<(), VirshleError> {
         // Safeguard
         self.ping().await?;
-        let endpoint = "/vm.remove-device";
-        let req = VmRemoveDeviceData {
-            id: device_id.to_owned(),
-        };
         let res = self
             .client
-            .put::<VmRemoveDeviceData>(endpoint, Some(req))
+            .put("http://localhost/api/v1/vm.remvoe-device")
+            .json::<Option<VmRemoveDeviceData>>(&Some(VmRemoveDeviceData {
+                id: device_id.to_owned(),
+            }))
+            .send()
             .await?;
-        trace!("{:#?}", res);
+        trace!("{:#?}", res.text().await?);
         Ok(())
     }
     pub async fn add_net(&mut self, net_config: &NetConfig) -> Result<(), VirshleError> {
         // Safeguard
         self.ping().await?;
-        let endpoint = "/vm.add-net";
-        let req = net_config;
         let res = self
             .client
-            .put::<NetConfig>(endpoint, Some(req.to_owned()))
+            .put("http://localhost/api/v1/vm.add-net")
+            .json::<Option<NetConfig>>(&Some(net_config.to_owned()))
+            .send()
             .await?;
-
+        trace!("{:#?}", res.text().await?);
         Ok(())
     }
 }

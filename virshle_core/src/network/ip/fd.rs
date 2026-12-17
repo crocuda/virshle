@@ -7,8 +7,8 @@ use miette::Result;
 use virshle_error::VirshleError;
 
 /*
-* Return tap fd.
-*/
+ * Return tap fd.
+ */
 
 pub fn get_fd(name: &str) -> Result<i32, VirshleError> {
     let name = unix_name(name);
@@ -26,6 +26,8 @@ pub fn get_fd(name: &str) -> Result<i32, VirshleError> {
 mod test {
     use super::*;
     use crate::network::ovs::{OvsBridge, OvsInterfaceType};
+
+    use tracing::debug;
 
     #[test]
     fn test_ovs_get_tap_interfaces() -> Result<()> {

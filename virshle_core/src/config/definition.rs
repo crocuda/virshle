@@ -1,3 +1,11 @@
+//!
+//! A Virtual Machine definition.
+//!
+//! This structc is seldom used.
+//! We usually create a VM from a base template and not from a pure definition.
+//!
+//! TIPS: Use it only to create a VM with specific needs.
+//!
 use crate::hypervisor::Vm;
 use serde::{Deserialize, Serialize};
 use std::fs;

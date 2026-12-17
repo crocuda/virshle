@@ -13,7 +13,6 @@ tokio-scoped.workspace = true
 bon.workspace = true
 bat.workspace = true
 
-russh.workspace = true
 radicle-crypto.workspace = true
 # sqlite3-sys.workspace = true
 
@@ -34,7 +33,7 @@ human_bytes = "0.4.3"
 rand = "0.9.0"
 regex = "1.10.6"
 
-reqwest = "0.13.1"
+reqwest.workspace = true
 hyper = { version = "1.4.1", features = ["full"] }
 http-body-util = "0.1.2"
 hyper-util = "0.1.9"

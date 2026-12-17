@@ -1,7 +1,8 @@
 use super::*;
 
+use crate::VmTemplate;
+use crate::disk::parse::DiskTemplate;
 use crate::utils::testing;
-use crate::{config::DiskTemplate, VmTemplate};
 use pretty_assertions::assert_eq;
 
 /// Create a testing Vm to try Vmm methods.
@@ -18,7 +19,6 @@ fn testing_vm() -> Result<Vm, VirshleError> {
             readonly: None,
         }]),
         net: None,
-        extra: None,
     };
     let vm: Vm = template.try_into()?;
     Ok(vm)

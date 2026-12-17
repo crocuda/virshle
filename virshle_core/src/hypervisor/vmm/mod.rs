@@ -51,7 +51,7 @@ impl VmmMethods<'_> {
         #[cfg(not(debug_assertions))]
         finder.kill()?;
 
-        let socket = &self.get_socket()?;
+        let socket = &self.get_socket_path()?;
         let path = Path::new(&socket);
         if path.exists() {
             #[cfg(debug_assertions)]
@@ -104,7 +104,7 @@ impl VmmMethods<'_> {
             //     .detach()
             //     .run()?;
             // info!("launching: {:#?}", &cmd);
-            cmd = format!("{} --api-socket {}", &cmd, &self.get_socket()?);
+            cmd = format!("{} --api-socket {}", &cmd, &self.get_socket_path()?);
             Process::new()
                 .stdin(&cmd)
                 .orphan()
@@ -114,7 +114,7 @@ impl VmmMethods<'_> {
             info!("launching: {:#?}", &cmd);
 
             // Wait until socket is created
-            let socket = &self.get_socket()?;
+            let socket = &self.get_socket_path()?;
             let path = Path::new(socket);
             while !path.exists() {
                 tokio::time::sleep(tokio::time::Duration::from_millis(25)).await;

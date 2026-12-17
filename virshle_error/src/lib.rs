@@ -2,12 +2,6 @@ use bon::bon;
 use miette::{Diagnostic, Report};
 pub use pipelight_error::{CastError, JsonError, PipelightError, TomlError};
 
-// Http
-use axum::{
-    body::Body,
-    response::{IntoResponse, Response},
-};
-use hyper::StatusCode;
 use serde::{Deserialize, Serialize};
 
 use thiserror::Error;
@@ -82,9 +76,9 @@ pub enum VirshleError {
     UuidError(#[from] uuid::Error),
 
     #[error(transparent)]
-    #[diagnostic(code(csv::error))]
+    #[diagnostic(code(io::error))]
     #[serde(skip)]
-    CsvError(#[from] csv::Error),
+    ReqwestError(#[from] reqwest::Error),
 
     ////////////////////////////////
     // Process execution
@@ -180,25 +174,6 @@ pub enum ConnectionError {
     SocketNotFound,
     #[error("daemon is down")]
     DaemonDown,
-
-    // Ssh
-    #[error("failed ssh authentication")]
-    SshAuthError,
-
-    #[error(transparent)]
-    #[diagnostic(code(ssh::error))]
-    #[serde(skip)]
-    RusshError(#[from] russh::Error),
-
-    #[error(transparent)]
-    #[diagnostic(code(ssh::error))]
-    #[serde(skip)]
-    SshKeyError(#[from] russh::keys::Error),
-
-    #[error(transparent)]
-    #[diagnostic(code(ssh::error))]
-    #[serde(skip)]
-    SshAgentError(#[from] russh::AgentAuthError),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Error, Diagnostic)]
@@ -207,23 +182,4 @@ pub enum ConnectionError {
 pub struct VirshleErrorResponse {
     pub message: String,
     pub help: String,
-}
-impl IntoResponse for VirshleError {
-    fn into_response(self) -> Response<Body> {
-        let message = self.to_string();
-        error!("{}", message);
-
-        let status = StatusCode::INTERNAL_SERVER_ERROR;
-        let mut err = VirshleErrorResponse {
-            message,
-            help: "".to_owned(),
-        };
-        if let Some(origin) = self.diagnostic_source() {
-            err.help = origin.to_string();
-        }
-
-        let body = Body::from(serde_json::to_value(err).unwrap().to_string());
-        let res = Response::builder().status(status).body(body).unwrap();
-        return res;
-    }
 }
