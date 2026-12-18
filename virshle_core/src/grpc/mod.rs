@@ -1,6 +1,5 @@
 // Virshle daemon http Rest API
 mod algorithms;
-pub mod methods;
 pub mod node;
 pub mod peer;
 pub mod server;
@@ -14,6 +13,8 @@ use quinn::rustls::pki_types::{
 };
 use radicle_crypto::PublicKeyBytes;
 use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
 
 // Error
 use miette::Result;
@@ -64,4 +65,19 @@ pub fn get_certificate(key_or_path: &str) -> Result<Vec<u8>, VirshleError> {
             return Err(err.into());
         }
     }
+}
+
+#[derive(Default, Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Ord, PartialOrd)]
+pub enum ConnectionState {
+    /// Success: Connection established and daemon is up!
+    DaemonUp,
+
+    /// Uninitialized: Connection not established.
+    #[default]
+    Down,
+    // Error
+    DaemonDown,
+    SocketNotFound,
+    /// Unknown network reason.
+    Unreachable,
 }

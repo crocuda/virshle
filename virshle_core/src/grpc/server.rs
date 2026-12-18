@@ -1,3 +1,4 @@
+use super::node;
 use super::{Node, Peer};
 
 // RPC
@@ -11,27 +12,26 @@ use quinn::{
         pki_types::{CertificateDer, ServerName, UnixTime},
     },
 };
+use remoc::codec;
 use remoc::prelude::*;
 use std::net::SocketAddr;
 
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+use tokio::sync::RwLock;
 
 // Error
 use anyhow::Error;
 use miette::Result;
-use tracing::info;
+use tracing::{self, Instrument, info_span, instrument};
 use virshle_error::{VirshleError, WrapError};
 
 const SERVER_URL: &str = "[::1]:7120";
 const CLIENT_URL: &str = "[::1]:7121";
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MyInitialRsp {}
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MyInitialReq {}
-
+/// Server
 impl Node {
+    /// Serve remoc on a QUIC endpoint
     pub async fn serve(&self) -> Result<(), VirshleError> {
         let config = quinn::ServerConfig::with_single_cert(
             self.certificates_der()?,
@@ -40,43 +40,42 @@ impl Node {
         .unwrap();
         let endpoint = quinn::Endpoint::server(config, SERVER_URL.parse().unwrap())?;
 
+        let node = Arc::new(RwLock::new(self.clone()));
         while let Some(incoming) = endpoint.accept().await {
-            tokio::spawn(async move {
-                let Ok(connection) = incoming.await else {
-                    return;
-                };
-                let Ok((quic_tx, quic_rx)) = connection.accept_bi().await else {
-                    return;
-                };
+            let node = node.clone();
+            tokio::spawn(
+                async move {
+                    tracing::info!("RPC server listening on port {}", &SERVER_URL);
+                    let Ok(connection) = incoming.await else {
+                        return;
+                    };
+                    let Ok((quic_tx, quic_rx)) = connection.accept_bi().await else {
+                        return;
+                    };
+                    let (server, client) =
+                        node::NodeMethodsServerSharedMut::<_, codec::Default>::new(node.clone());
+                    remoc::Connect::io(remoc::Cfg::default(), quic_rx, quic_tx)
+                        .provide(client)
+                        .await
+                        .unwrap();
 
-                let Ok((conn, tx, rx)) =
-                    remoc::Connect::io(remoc::Cfg::default(), quic_rx, quic_tx).await
-                else {
-                    return;
-                };
-                tokio::spawn(conn);
-
-                Self::serve_client(tx, rx).await;
-            });
+                    // Serve incoming requests from the client on this task.
+                    // Calls taking `&self` are executed in parallel, while calls taking
+                    // `&mut self` are serialized through the lock on the counter object.
+                    server.serve().await.unwrap();
+                }
+                .instrument(info_span!("incoming")),
+            );
         }
 
-        info!("RPC server listening on port {}", &SERVER_URL);
         Ok(())
     }
+}
 
-    async fn serve_client(
-        mut tx: rch::base::Sender<MyInitialRsp>,
-        mut rx: rch::base::Receiver<MyInitialReq>,
-    ) {
-        while let Ok(Some(_req)) = rx.recv().await {
-            // Handle the initial request here; from this point on your application
-            // exchanges further channels and remote objects over the connection.
-            if tx.send(MyInitialRsp {}).await.is_err() {
-                break;
-            }
-        }
-    }
-
+/// Client
+impl Node {
+    /// QUIC Client to connect to the remote QUIC endpoint.
+    /// Only accepts certificates present in configuration.
     fn configure_client(&self) -> Result<ClientConfig, VirshleError> {
         let peers: Vec<Peer> = vec![];
         let crypto = rustls::ClientConfig::builder_with_provider(Arc::new(
@@ -96,15 +95,7 @@ impl Node {
 
     /// Connects to a Remoc endpoint over QUIC.
     /// INFO: Usually `server_name` must match the certificate of the server.
-    pub async fn connect(
-        &self,
-    ) -> Result<
-        (
-            rch::base::Sender<MyInitialReq>,
-            rch::base::Receiver<MyInitialRsp>,
-        ),
-        VirshleError,
-    > {
+    pub async fn connect(&self) -> Result<node::NodeMethodsClient, VirshleError> {
         let mut endpoint = quinn::Endpoint::client(CLIENT_URL.parse().unwrap())?;
         endpoint.set_default_client_config(self.configure_client()?);
 
@@ -124,18 +115,19 @@ impl Node {
         }
 
         let (quic_tx, quic_rx) = connection.open_bi().await.unwrap();
+        let (server, client) = node::NodeMethodsServerRef::<_, codec::Default>::new(self);
+        let client: node::NodeMethodsClient =
+            remoc::Connect::io(remoc::Cfg::default(), quic_rx, quic_tx)
+                .consume()
+                .await
+                .unwrap();
 
-        let (conn, tx, rx) = remoc::Connect::io(remoc::Cfg::default(), quic_rx, quic_tx)
-            .await
-            .unwrap();
-        tokio::spawn(conn);
-
-        Ok((tx, rx))
+        Ok(client)
     }
 }
 
-// Implementation of `ServerCertVerifier` that only verifies
-// peer certificates present in configuration as trustworthy.
+/// Implementation of `ServerCertVerifier` that only verifies
+/// peer certificates present in configuration as trustworthy.
 #[derive(Debug)]
 struct CustomServerVerification {
     crypto: Arc<CryptoProvider>,
@@ -204,13 +196,17 @@ impl danger::ServerCertVerifier for CustomServerVerification {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::grpc::node::parse;
+    use crate::grpc::node::{NodeMethods, NodeMethodsClient, parse};
+    use crate::utils::testing;
+
     use miette::{IntoDiagnostic, Result};
 
     use pretty_assertions::assert_eq;
 
     #[tokio::test]
     async fn server_ping() -> Result<()> {
+        testing::tracer().verbosity(tracing::Level::DEBUG).set()?;
+
         // Create default node with static keys and cert.
         let node = Node::default();
 
@@ -220,7 +216,10 @@ mod tests {
             tokio::spawn(async move { node_clone.serve().await.into_diagnostic().unwrap() });
 
         // Test client methods
-        node.connect().await?;
+        let client = node.connect().await?;
+        let info = client.get_info().await?;
+
+        // let info = node.get_info().await?;
 
         // Stop server.
         server_handle.abort();

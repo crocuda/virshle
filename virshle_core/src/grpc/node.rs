@@ -1,3 +1,8 @@
+pub mod info;
+use info::NodeInfo;
+
+use super::ConnectionState;
+
 // Keys
 use quinn::rustls::pki_types::{
     CertificateDer, PrivateKeyDer,
@@ -8,10 +13,14 @@ use quinn::rustls::pki_types::{
 };
 use rcgen::{Certificate, CertificateParams, KeyPair, PKCS_ED25519, PublicKeyData};
 
+// RPC
+use remoc::rtc;
+
 use serde::{Deserialize, Serialize};
 
 // Error
 use miette::Result;
+use tracing::instrument;
 use virshle_error::{LibError, VirshleError, WrapError};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -39,7 +48,6 @@ impl Default for Node {
         }
     }
 }
-
 impl Node {
     /// Return a more convenient struct for key manipulation.
     pub fn private_key(&self) -> Result<KeyPair, VirshleError> {
@@ -81,6 +89,39 @@ impl Node {
     pub fn did(&self) -> Result<String, VirshleError> {
         let key = self.private_key()?.public_key_raw().to_owned();
         crate::grpc::did(&key)
+    }
+}
+
+#[remoc::rtc::remote(tracing)]
+pub trait NodeMethods {
+    #[tracing(level = "trace")]
+    async fn get_info(&self) -> Result<NodeInfo, VirshleError>;
+}
+
+impl NodeMethods for Node {
+    #[instrument(ret, skip_all, level = "debug")]
+    async fn get_info(&self) -> Result<NodeInfo, VirshleError> {
+        let info = NodeInfo::get().await?;
+        // let state = rest.connection.get_state().await?;
+        // match state {
+        //     ConnectionState::DaemonUp => {
+        //         if rest.open().await.is_ok() && rest.ping().await.is_ok() {
+        //             info = rest.get("/node/info").await?.to_value().await.ok();
+        //         }
+        //     }
+        //     _ => {
+        //         let help = format!("ConnectionState: {}", state.display());
+        //         let message = format!("Node {:#?} is unreachable.", peer.alias);
+        //         let err: VirshleError = LibError::builder()
+        //             .msg("Node {:#?} is unreachable.")
+        //             .help(&help)
+        //             .build()
+        //             .into();
+        //         warn!("{:#?}", err);
+        //     }
+        // };
+        // Ok((state, info))
+        Ok(info)
     }
 }
 

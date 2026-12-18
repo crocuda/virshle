@@ -4,7 +4,7 @@ use sysinfo::{Disks, System};
 use crate::config::VmTemplate;
 use crate::config::init::MANAGED_DIR;
 
-use crate::hypervisor::disk::utils;
+use crate::utils;
 
 use std::path::Path;
 
@@ -30,53 +30,53 @@ impl NodeInfo {
             virshle_info,
         })
     }
-    // Return node saturation index.
-    pub async fn get_saturation_index(&self) -> Result<f64, VirshleError> {
-        let info = &self.host_info;
-
-        let weight_disk = 10.0;
-        let weight_ram = 7.0;
-        let weight_cpu = 4.0;
-
-        let index = (info.disk.saturation_index().await? * weight_disk
-            + info.ram.saturation_index().await? * weight_ram
-            + info.cpu.saturation_index().await? * weight_cpu)
-            / (weight_disk + weight_ram + weight_cpu);
-
-        Ok(index)
-    }
-    pub async fn can_create_vm(&self, vm_template: &VmTemplate) -> Result<(), VirshleError> {
-        // Check saturation
-        if self.host_info.disk.is_saturated().await?
-            || self.host_info.ram.is_saturated().await?
-            || self.host_info.cpu.is_saturated().await?
-        {
-            return Err(LibError::builder()
-                .msg("Not allowed to create VM: node is saturated.")
-                .help("Try deleting unused VMs or change saturation indexes in config.")
-                .build()
-                .into());
-        // Check remaining disk space
-        } else if let Some(disks) = &vm_template.disk {
-            let disks_total_size: u64 = disks.into_iter().map(|e| e.get_size().unwrap_or(0)).sum();
-            if disks_total_size < self.host_info.disk.available {
-                return Ok(());
-            } else {
-                let help = format!(
-                    "Not enough disk space for new vm from template {:#?}",
-                    vm_template.name
-                );
-                warn!("{}", help);
-                return Err(LibError::builder()
-                    .msg("Couldn't create Vm")
-                    .help(&help)
-                    .build()
-                    .into());
-            }
-        } else {
-            Ok(())
-        }
-    }
+    // /// Return node saturation index.
+    // pub async fn get_saturation_index(&self) -> Result<f64, VirshleError> {
+    //     let info = &self.host_info;
+    //
+    //     let weight_disk = 10.0;
+    //     let weight_ram = 7.0;
+    //     let weight_cpu = 4.0;
+    //
+    //     let index = (info.disk.saturation_index().await? * weight_disk
+    //         + info.ram.saturation_index().await? * weight_ram
+    //         + info.cpu.saturation_index().await? * weight_cpu)
+    //         / (weight_disk + weight_ram + weight_cpu);
+    //
+    //     Ok(index)
+    // }
+    // pub async fn can_create_vm(&self, vm_template: &VmTemplate) -> Result<(), VirshleError> {
+    //     // Check saturation
+    //     if self.host_info.disk.is_saturated().await?
+    //         || self.host_info.ram.is_saturated().await?
+    //         || self.host_info.cpu.is_saturated().await?
+    //     {
+    //         return Err(LibError::builder()
+    //             .msg("Not allowed to create VM: node is saturated.")
+    //             .help("Try deleting unused VMs or change saturation indexes in config.")
+    //             .build()
+    //             .into());
+    //     // Check remaining disk space
+    //     } else if let Some(disks) = &vm_template.disk {
+    //         let disks_total_size: u64 = disks.into_iter().map(|e| e.get_size().unwrap_or(0)).sum();
+    //         if disks_total_size < self.host_info.disk.available {
+    //             return Ok(());
+    //         } else {
+    //             let help = format!(
+    //                 "Not enough disk space for new vm from template {:#?}",
+    //                 vm_template.name
+    //             );
+    //             warn!("{}", help);
+    //             return Err(LibError::builder()
+    //                 .msg("Couldn't create Vm")
+    //                 .help(&help)
+    //                 .build()
+    //                 .into());
+    //         }
+    //     } else {
+    //         Ok(())
+    //     }
+    // }
 }
 
 #[derive(Default, Debug, Serialize, Deserialize, Clone, PartialEq)]
@@ -151,14 +151,14 @@ impl HostRam {
         let res = self.reserved as f64 / self.total as f64 * 100.0;
         Ok(res)
     }
-    pub async fn saturation_index(&self) -> Result<f64, VirshleError> {
-        let res = self.get_percentage_reserved().await? / MAX_RAM_RESERVATION;
-        Ok(res)
-    }
-    // RAM saturation
-    pub async fn is_saturated(&self) -> Result<bool, VirshleError> {
-        Ok(self.reserved as f64 / self.total as f64 * 100.0 >= MAX_RAM_RESERVATION)
-    }
+    // pub async fn saturation_index(&self) -> Result<f64, VirshleError> {
+    //     let res = self.get_percentage_reserved().await? / MAX_RAM_RESERVATION;
+    //     Ok(res)
+    // }
+    // // RAM saturation
+    // pub async fn is_saturated(&self) -> Result<bool, VirshleError> {
+    //     Ok(self.reserved as f64 / self.total as f64 * 100.0 >= MAX_RAM_RESERVATION)
+    // }
 }
 
 #[derive(Default, Debug, Serialize, Deserialize, Clone, PartialOrd, PartialEq)]
@@ -205,14 +205,14 @@ impl HostCpu {
         let res = self.reserved as f64 / self.number as f64 * 100.0;
         Ok(res)
     }
-    pub async fn saturation_index(&self) -> Result<f64, VirshleError> {
-        let res = self.get_percentage_reserved().await? / MAX_CPU_RESERVATION;
-        Ok(res)
-    }
-    // CPU saturation
-    pub async fn is_saturated(&self) -> Result<bool, VirshleError> {
-        Ok(self.reserved as f64 / self.number as f64 * 100.0 >= MAX_CPU_RESERVATION)
-    }
+    // pub async fn saturation_index(&self) -> Result<f64, VirshleError> {
+    //     let res = self.get_percentage_reserved().await? / MAX_CPU_RESERVATION;
+    //     Ok(res)
+    // }
+    // // CPU saturation
+    // pub async fn is_saturated(&self) -> Result<bool, VirshleError> {
+    //     Ok(self.reserved as f64 / self.number as f64 * 100.0 >= MAX_CPU_RESERVATION)
+    // }
 }
 
 #[derive(Default, Debug, Serialize, Deserialize, Clone, PartialOrd, PartialEq)]
@@ -269,14 +269,14 @@ impl HostDisk {
         let res = self.reserved as f64 / self.size as f64 * 100.0;
         Ok(res)
     }
-    pub async fn saturation_index(&self) -> Result<f64, VirshleError> {
-        let res = self.get_percentage_reserved().await? / MAX_DISK_RESERVATION;
-        Ok(res)
-    }
-    // Disk saturation
-    pub async fn is_saturated(&self) -> Result<bool, VirshleError> {
-        Ok(self.reserved as f64 / self.size as f64 * 100.0 >= MAX_DISK_RESERVATION)
-    }
+    // pub async fn saturation_index(&self) -> Result<f64, VirshleError> {
+    //     let res = self.get_percentage_reserved().await? / MAX_DISK_RESERVATION;
+    //     Ok(res)
+    // }
+    // // Disk saturation
+    // pub async fn is_saturated(&self) -> Result<bool, VirshleError> {
+    //     Ok(self.reserved as f64 / self.size as f64 * 100.0 >= MAX_DISK_RESERVATION)
+    // }
 }
 
 #[cfg(test)]

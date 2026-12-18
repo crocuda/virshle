@@ -35,7 +35,7 @@ rand = "0.10.4"
 
 log = "0.4.35"
 env_logger = "0.11.5"
-tracing = "0.1.41"
+tracing = { version = "0.1.41", features = ["attributes"] }
 tracing-subscriber = { version = "0.3.19", features = ["ansi", "env-filter"] }
 tracing-log = "0.2.0"
 tracing-test = "0.2.6"
@@ -76,6 +76,9 @@ strum = { version = "0.28.0", features = ["derive"] }
 tabled = { version = "0.21.0", features = ["ansi"] }
 
 reqwest = { version = "0.13.5", features = ["brotli", "json", "query"] }
+
+# RPC
+remoc = { version = "0.20.10", features = ["rch", "rtc"] }
 
 human_bytes = "0.4.3"
 owo-colors = "4.1.0"

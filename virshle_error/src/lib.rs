@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tracing::error;
 
-#[derive(Debug, Error, Diagnostic, Deserialize)]
+#[derive(Debug, Error, Diagnostic, Serialize, Deserialize)]
 pub enum VirshleError {
     ////////////////////////////////
     // Lib native errors
@@ -80,6 +80,12 @@ pub enum VirshleError {
     #[serde(skip)]
     ReqwestError(#[from] reqwest::Error),
 
+    // Lib native errors
+    #[error(transparent)]
+    #[diagnostic(code(remoc::rtc::error))]
+    #[serde(skip)]
+    RemocError(#[from] remoc::rtc::CallError),
+
     ////////////////////////////////
     // Process execution
     #[error(transparent)]
@@ -92,17 +98,6 @@ pub enum VirshleError {
     #[diagnostic(code(sea_orm::error))]
     #[serde(skip)]
     SeaOrmError(#[from] sea_orm::DbErr),
-
-    // Http
-    #[error(transparent)]
-    #[diagnostic(code(hyper::error))]
-    #[serde(skip)]
-    HyprError(#[from] hyper::Error),
-
-    #[error(transparent)]
-    #[diagnostic(code(hyper::error))]
-    #[serde(skip)]
-    HyprHttpError(#[from] hyper::http::Error),
 
     // Env var error
     // Mainly use to get ssh_auth_agent socket.
@@ -149,7 +144,7 @@ impl WrapError {
     }
 }
 /// A root cause error with no inner origin
-#[derive(Debug, Error, Diagnostic, Deserialize)]
+#[derive(Debug, Error, Diagnostic, Serialize, Deserialize)]
 #[error("{}", message)]
 #[diagnostic(code(virshle::lib::error))]
 pub struct LibError {
@@ -168,7 +163,7 @@ impl LibError {
     }
 }
 
-#[derive(Debug, Error, Diagnostic, Deserialize)]
+#[derive(Debug, Error, Diagnostic, Serialize, Deserialize)]
 pub enum ConnectionError {
     #[error("socket not found")]
     SocketNotFound,
