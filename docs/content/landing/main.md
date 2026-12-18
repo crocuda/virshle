@@ -112,7 +112,7 @@ authorized_keys = ["ssh-ed25519 AAAAC3N..."]
 ...and twist multiple copy of a VM.
 
 ```sh
-v vm create --template xxs --user-data ~./user-data.toml
+v vm create --template xxs --user-data ./user-data.toml
 ```
 
 {% end %}

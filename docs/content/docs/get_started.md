@@ -225,7 +225,7 @@ authorized_keys = ["ssh-ed25519 AAAAC3N..."]
 
 ```sh
 # v vm create --template <template_name> --user-data <user_data_filepath>
-v vm create --template xxs --user-data ~./user-data.toml
+v vm create --template xxs --user-data ./user-data.toml
 ```
 
 Check that the machine has been created.

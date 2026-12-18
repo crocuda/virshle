@@ -84,7 +84,7 @@ Then you create a machine based on that template.
 
 ```sh
 # v vm create --template <template_name> --user-data <user_data_filepath>
-v vm create --template xxs --user-data ~./user-data.toml
+v vm create --template xxs --user-data ./user-data.toml
 
 v vm ls # get the id of newly created vm.
 

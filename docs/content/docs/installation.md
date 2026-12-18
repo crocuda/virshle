@@ -31,13 +31,13 @@ inputs = {
 Add the module to your host configuration.
 
 ```nix
-nixosConfiguration = {
+nixosConfigurations = {
     default = pkgs.lib.nixosSystem {
         modules = [
             inputs.virshle.nixosModules.default
         ];
     };
-}
+};
 ```
 
 Enable the service.

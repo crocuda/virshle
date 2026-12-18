@@ -43,13 +43,13 @@ inputs = {
 Add the module to your host configuration.
 
 ```nix
-nixosConfiguration = {
+nixosConfigurations = {
     default = pkgs.lib.nixosSystem {
         modules = [
             inputs.virshle.nixosModules.default
         ];
     };
-}
+};
 ```
 
 Enable the service.
@@ -108,7 +108,7 @@ authorized_keys = ["ssh-ed25519 AAAAC3N..."]
 ...and twist multiple copy of a VM.
 
 ```sh
-v vm create --template xxs --user-data ~./user-data.toml
+v vm create --template xxs --user-data ./user-data.toml
 ```
 
 Check out the `docs` directory or on the documentation website at
