@@ -41,7 +41,7 @@ Create a virtual machine from a template and user defined data.
 
 ```sh
 # v vm create --template <template_name> --user-data <user_data_filepath>
-v vm create --template xxs --user-data ~./user-data.toml
+v vm create --template xxs --user-data ./user-data.toml
 ```
 
 ### ls (list)
