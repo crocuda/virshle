@@ -13,10 +13,10 @@ async fn exec(cmd: &str) -> Result<()> {
     Ok(())
 }
 
-#[tokio::test]
-async fn parse_command_line() -> Result<()> {
-    exec("vishle --help").await?;
-    Ok(())
+#[test]
+fn help_displays_without_exiting() {
+    let err = Cli::try_parse_from(["virshle", "--help"]).unwrap_err();
+    assert_eq!(err.kind(), clap::error::ErrorKind::DisplayHelp);
 }
 
 #[tokio::test]
