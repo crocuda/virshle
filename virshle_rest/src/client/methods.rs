@@ -953,14 +953,34 @@ impl VmCreateMethods<'_> {
     ) -> Result<Vec<VmTable>, VirshleError> {
         rest.open().await?;
         rest.ping().await?;
-        let vms: Vec<Result<VmTable, VirshleError>> = rest
-            .put("/vm/create.many", args.clone())
-            .await?
-            .to_value()
-            .await?;
-        let res: Vec<VmTable> = vms.into_iter().filter(|e|e.is_ok()).map(|e|e.unwrap()).collect();
-        Ok(res)
+        let requested = args.as_ref().and_then(|args| args.ntimes);
+        let vms = rest.put("/vm/create.many", args).await?.to_value().await?;
+        check_batch_create(requested, vms)
     }
+}
+
+// Older nodes omit failed creations from an otherwise successful response.
+fn check_batch_create(
+    requested: Option<u8>,
+    vms: Vec<VmTable>,
+) -> Result<Vec<VmTable>, VirshleError> {
+    if let Some(n) = requested {
+        if vms.len() != usize::from(n) {
+            let names = vms.iter().map(|vm| vm.name.as_str()).collect::<Vec<_>>();
+            return Err(LibError::builder()
+                .msg(&format!(
+                    "Requested {n} VMs but the node returned {}",
+                    vms.len()
+                ))
+                .help(&format!(
+                    "Check vm ls before retrying. Returned VMs: {}",
+                    names.join(", ")
+                ))
+                .build()
+                .into());
+        }
+    }
+    Ok(vms)
 }
 
 pub struct VmDeleteMethods<'a> {
@@ -1263,4 +1283,33 @@ impl VmShutdownMethods<'_> {
             .await?;
         Ok(vms)
     }
+}
+
+#[tokio::test]
+async fn batch_create_decodes_server_vm_tables() {
+    use axum::{response::IntoResponse, Json};
+    use http_body_util::BodyExt;
+
+    let tables = vec![
+        VmTable {
+            name: "alpha".into(),
+            ..VmTable::default()
+        },
+        VmTable {
+            name: "beta".into(),
+            ..VmTable::default()
+        },
+    ];
+    let response = Json(tables.clone()).into_response();
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let decoded = check_batch_create(Some(2), serde_json::from_slice(&body).unwrap()).unwrap();
+    assert_eq!(decoded, tables);
+}
+
+#[test]
+fn batch_create_detects_missing_results_from_older_nodes() {
+    let err = check_batch_create(Some(2), vec![VmTable::default()]).unwrap_err();
+    assert!(err
+        .to_string()
+        .contains("Requested 2 VMs but the node returned 1"));
 }
