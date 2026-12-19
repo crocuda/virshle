@@ -14,15 +14,6 @@
       #   overlays = [inputs.rust-overlay.overlays.default];
       # };
       buildInputs = with pkgs.buildPackages; [
-        ## DO NOT
-        # grpc-tools # contains protoc
-        protobuf
-
-        # protobuf-language-server
-        protols
-        # formater
-        buf
-
         pkg-config
         openssl
         iproute2
@@ -36,10 +27,6 @@
         rust-analyzer
       ];
       LIBCLANG_PATH = lib.makeLibraryPath [pkgs.llvmPackages.libclang.lib];
-
-      PROTOBUF_LOCATION = "${pkgs.protobuf}";
-      PROTOC = "${PROTOBUF_LOCATION}/bin/protoc";
-      PROTOC_INCLUDE = "${PROTOBUF_LOCATION}/include";
 
       # SeaOrm Sqlite database
       DATABASE_URL = "sqlite:////var/lib/virshle/virshle.sqlite?mode=rwc";

@@ -32,7 +32,7 @@
             # "tappers-0.4.2" = "sha256-kx/gLngL7+fH5JmJTVTGawyNdRde59dbFdrzermy/CE=";
 
             # Readable ID based on pulbic_key
-            "radicle-crypto-0.16.0" = "sha256-2EEaM5e55ZmoCKu08a0LbYuicSc7JdAXcBAlERwN8cw=";
+            "radicle-crypto-0.19.0" = "sha256-OYIswbBcno42royMHmr5xNdlUoRp4JWs36EgCHWEDUk=";
           };
         };
 

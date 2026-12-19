@@ -1,4 +1,7 @@
-{...}: {
+{inputs, ...}: {
+  flake-file.inputs = {
+    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+  };
   flake.nixosModules."cloud-hypervisor" = {
     lib,
     config,
@@ -23,9 +26,14 @@
         " L+ /run/cloud-hypervisor/CLOUDVH.fd - - - - ${cloud-hypervisor-ovmf}"
       ];
 
-      environment.systemPackages = with pkgs; [
+      environment.systemPackages = with pkgs; let
+        # DEBUG
+        system = pkgs.stdenv.hostPlatform.system;
+        pkgs-unstable = (import inputs.nixpkgs-unstable {inherit system;}).pkgs;
+      in [
         # VMMs
-        cloud-hypervisor #v0.51.1
+        # cloud-hypervisor #v0.53.1
+        pkgs-unstable.cloud-hypervisor
 
         # Efi related?
         # OVMF-cloud-hypervisor

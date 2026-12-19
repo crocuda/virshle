@@ -92,11 +92,12 @@ options.mode = "continue"
 name = "copy files to remote"
 commands = [
   # Ensure destination exists
+  # Should deploy to cro-1
   """
-    ssh cro-1 -C "mkdir -p /var/www/virshle.crocuda.com"
+    ssh vps_main -C "mkdir -p /var/www/virshle.crocuda.com"
   """,
   """
-    rsync --progress -azv ./public/ cro-1:/var/www/virshle.crocuda.com
+    rsync --progress -azv ./public/ vps_main:/var/www/virshle.crocuda.com
   """,
 ]
 
