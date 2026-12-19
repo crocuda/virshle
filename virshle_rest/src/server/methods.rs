@@ -263,12 +263,7 @@ impl VmCreateMethods<'_> {
                 .into()),
         }
     }
-    // TODO: Return Status + Reason
-    // Add some reason to the operation state.
-    //
-    /// Return a VmTable (Vm informations at a specific timestamp).
-    /// It is not possible to return a Result through Json, so we return a tuple
-    /// of Vm info and the operation State
+    /// Return VM snapshots only when all creation tasks succeed.
     #[builder(finish_fn = exec)]
     pub async fn many(
         &self,
@@ -291,31 +286,23 @@ impl VmCreateMethods<'_> {
         Ok(res)
     }
     async fn _many(&self, args: CreateManyVmArgs) -> Result<Vec<Vm>, VirshleError> {
-        if args.template_name.is_some() && args.ntimes.is_some() {
-            let template = self.api.config.template(&args.template_name.unwrap())?;
+        if let (Some(name), Some(count)) = (args.template_name, args.ntimes) {
+            let template = self.api.config.template(&name)?;
 
-            let mut tasks = vec![];
-            for i in 0..args.ntimes.unwrap() {
-                // Peer::can_create_vm(&template).await?;
-                let vm: Vm = template.clone().try_into()?;
-                tasks.push(tokio::spawn({
-                    let user_data = args.user_data.clone();
-                    async move {
-                        let mut vm = vm.clone();
-                        vm.create(user_data).await
-                    }
-                }));
-            }
-            let results: Vec<Result<Result<Vm, VirshleError>, JoinError>> =
-                futures::future::join_all(tasks).await;
-            let mut res: Vec<Vm> = vec![];
-            for result in results {
-                match result? {
-                    Ok(vm) => res.push(vm),
-                    Err(_) => {}
+            // Finish fallible template conversion before spawning any work.
+            let vms: Vec<Vm> = (0..count)
+                .map(|_| template.clone().try_into())
+                .collect::<Result<_, VirshleError>>()?;
+            let tasks = vms.into_iter().map(|mut vm| {
+                let name = vm.name.clone();
+                let user_data = args.user_data.clone();
+                let task = tokio::spawn(async move { vm.create(user_data).await });
+                async move {
+                    let result = task.await.unwrap_or_else(|err| Err(err.into()));
+                    (name, result)
                 }
-            }
-            Ok(res)
+            });
+            collect_batch_create(futures::future::join_all(tasks).await)
         } else {
             Err(LibError::builder()
                 .msg("Couldn't create Vm.")
@@ -325,6 +312,39 @@ impl VmCreateMethods<'_> {
         }
     }
 }
+
+fn collect_batch_create(
+    results: Vec<(String, Result<Vm, VirshleError>)>,
+) -> Result<Vec<Vm>, VirshleError> {
+    let total = results.len();
+    let mut created = Vec::new();
+    let mut failures = Vec::new();
+    for (name, result) in results {
+        match result {
+            Ok(vm) => created.push(vm),
+            Err(err) => failures.push(format!("{name}: {err}")),
+        }
+    }
+    if failures.is_empty() {
+        return Ok(created);
+    }
+
+    // The HTTP error response carries the message but omits LibError's help.
+    let mut message = format!("Created {} of {total} VMs.", created.len());
+    if !created.is_empty() {
+        let names = created
+            .iter()
+            .map(|vm| vm.name.as_str())
+            .collect::<Vec<_>>();
+        message.push_str(&format!(" Created: {}.", names.join(", ")));
+    }
+    message.push_str(&format!(
+        " Failed: {}. Check vm ls before retrying.",
+        failures.join("; ")
+    ));
+    Err(LibError::builder().msg(&message).help("").build().into())
+}
+
 pub struct VmEnsureMethods<'a> {
     api: &'a Methods,
 }
@@ -803,5 +823,55 @@ mod tests {
     // #[test]
     fn test_bulk_result_to_response() -> Result<()> {
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod batch_create_tests {
+    use super::*;
+
+    fn failure() -> VirshleError {
+        LibError::builder().msg("disk full").help("").build().into()
+    }
+
+    #[test]
+    fn preserves_successful_vms() {
+        let vm = Vm::default();
+        let results = vec![(vm.name.clone(), Ok(vm.clone()))];
+        assert_eq!(collect_batch_create(results).unwrap(), vec![vm]);
+    }
+
+    #[tokio::test]
+    async fn reports_successes_and_all_failures() {
+        use axum::response::IntoResponse;
+        use virshle_error::VirshleErrorResponse;
+
+        let vm = Vm {
+            name: "alpha".into(),
+            ..Vm::default()
+        };
+        let results = vec![
+            ("beta".into(), Err(failure())),
+            ("alpha".into(), Ok(vm)),
+            ("gamma".into(), Err(failure())),
+        ];
+        let response = collect_batch_create(results).unwrap_err().into_response();
+        assert!(response.status().is_server_error());
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let message = serde_json::from_slice::<VirshleErrorResponse>(&body)
+            .unwrap()
+            .message;
+        assert!(message.contains("Created 1 of 3 VMs"));
+        assert!(message.contains("Created: alpha"));
+        assert!(message.contains("beta: disk full"));
+        assert!(message.contains("gamma: disk full"));
+    }
+
+    #[test]
+    fn rejects_total_failure() {
+        let results = vec![("alpha".into(), Err(failure()))];
+        let message = collect_batch_create(results).unwrap_err().to_string();
+        assert!(message.contains("Created 0 of 1 VMs"));
+        assert!(message.contains("alpha: disk full"));
     }
 }
