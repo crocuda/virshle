@@ -1,6 +1,7 @@
 {
   lib,
   pkgs,
+  specialArgs,
   ...
 }: {
   ###################################
@@ -48,7 +49,7 @@
   swapDevices = [
     {
       device = "/var/lib/swapfile";
-      size = 1 * 1024; # in MiB (=32 GiB)
+      size = specialArgs.virshleSwapSizeMiB or 1024;
     }
   ];
 
