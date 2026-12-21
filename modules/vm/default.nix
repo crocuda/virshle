@@ -68,17 +68,12 @@
         imports ? [],
       }:
         self.inputs.nixpkgs.lib.nixosSystem {
+          specialArgs.virshleSwapSizeMiB = swap_size * 1024;
           modules = [
             {
               imports = [self.nixosModules.vm] ++ imports;
               disko.devices.disk.main.imageSize = size;
               disko.devices.disk.main.imageName = "nixos.${name}.efi.img";
-              swapDevices = [
-                {
-                  device = "/var/lib/swapfile";
-                  size = swap_size * 1024;
-                }
-              ];
             }
           ];
         };
