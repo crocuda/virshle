@@ -98,7 +98,7 @@ vcpu = 1
 vram = "1GiB"
 [[template.vm.disk]]
 name = "os"
-path = "/var/lib/virshle/cache/nixos.test.xxs.efi.img"
+path = "/var/lib/virshle/cache/nixos.xxs-test.efi.img"
 [[template.vm.net]]
 name = "main"
 [template.vm.net.type.tap]

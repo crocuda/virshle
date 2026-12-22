@@ -5,24 +5,18 @@ name = "build:disk:test"
 [[pipelines.steps]]
 name = "build base disk image"
 commands = [
-  # Build flake
-  """
-  nix run ".#disk-xxs-test" \
-  --out-link ./result_disk_test \
-  --show-trace \
-  """,
+  'nix run ".#disk-xxs-test" --show-trace',
 ]
 [[pipelines.steps]]
 name = "copy disk images to cache"
 commands = [
-  # Copy to destinations
-  "cp -f ./result_vms/nixos.*.img /var/lib/virshle/cache/",
-  "cp -f ./result_vms/nixos.*.img ~/Iso",
-  # Set permissions
-  "chmod +x /var/lib/virshle/cache/*",
-  "chmod +w /var/lib/virshle/cache/*",
-  "chmod +x ~/Iso/*",
-  "chmod +w ~/Iso/*",
+  # Disko writes the raw image to the working directory.
+  """
+  image=nixos.xxs-test.efi.img
+  for dir in /var/lib/virshle/cache "$HOME/Iso"; do
+    install -D -m 755 "$image.raw" "$dir/$image" || exit 1
+  done
+  """,
 ]
 
 [[pipelines]]
