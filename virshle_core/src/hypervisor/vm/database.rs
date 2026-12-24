@@ -89,11 +89,12 @@ impl VmDbFunctions {
             return Err(LibError::builder().msg(message).help(help).build().into());
         }
     }
-    // Return VMs associated with a specific account on node.
+    /// Return VMs associated with a specific account on node.
     #[builder(finish_fn = get)]
     pub async fn many(
         &self,
-        vm_state: Option<VmState>,
+        /// Virtual machine state
+        state: Option<VmState>,
         account_uuid: Option<Uuid>,
     ) -> Result<Vec<Vm>, VirshleError> {
         let records = match account_uuid {
@@ -128,7 +129,7 @@ impl VmDbFunctions {
             vms.push(vm);
         }
         // Filter by state
-        if let Some(vm_state) = vm_state {
+        if let Some(vm_state) = state {
             vms = Self::filter_by_state(vms, &vm_state).await?;
         }
         Ok(vms)

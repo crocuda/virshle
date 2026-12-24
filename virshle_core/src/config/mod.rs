@@ -50,8 +50,7 @@ impl Default for Config {
         }
     }
 }
-// Getters
-// #[bon]
+/// Getters
 impl Config {
     pub fn get() -> Result<Config, VirshleError> {
         let res: Config = parse::Config::get()?.try_into()?;

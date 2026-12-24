@@ -14,7 +14,7 @@ pub mod database;
 pub mod networks;
 
 // Reexports
-pub use crate::config::UserData;
+pub use crate::config::{Config, UserData};
 pub use display::VmTable;
 pub use getters::VmInfo;
 pub use init::{InitData, VmData};
@@ -169,6 +169,9 @@ pub struct VmTemplate {
 }
 
 impl VmTemplate {
+    pub fn get_by_name(config: &Config, name: &str) -> Result<VmTemplate, VirshleError> {
+        config.template(name)
+    }
     pub fn from_file(file_path: &str) -> Result<Self, VirshleError> {
         let string = std::fs::read_to_string(file_path)?;
         Self::from_toml(&string)
@@ -185,13 +188,13 @@ impl VmTemplate {
         Ok(item)
     }
 }
-impl TryInto<super::Vm> for VmTemplate {
+impl TryInto<Vm> for VmTemplate {
     type Error = VirshleError;
     fn try_into(self) -> Result<super::Vm, Self::Error> {
         (&self).try_into()
     }
 }
-impl TryInto<super::Vm> for &VmTemplate {
+impl TryInto<Vm> for &VmTemplate {
     type Error = VirshleError;
     fn try_into(self) -> Result<super::Vm, Self::Error> {
         let mut vm = super::Vm {
@@ -354,6 +357,8 @@ pub mod display {
         }
     }
     impl VmTable {
+        /// WARNONG: Can't be converted to TryInto or From trait because
+        /// conversion is async.
         pub async fn from(vm: &Vm) -> Result<Self, VirshleError> {
             let tmp = vm.get_info().await?;
 

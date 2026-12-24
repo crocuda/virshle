@@ -3,6 +3,7 @@ mod algorithms;
 pub mod node;
 pub mod peer;
 pub mod server;
+pub mod vm;
 
 pub use node::Node;
 pub use peer::Peer;
@@ -20,6 +21,35 @@ use serde::{Deserialize, Serialize};
 use miette::Result;
 use tracing::trace;
 use virshle_error::{LibError, VirshleError};
+
+#[derive(Default, Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Ord, PartialOrd)]
+pub enum PeerConnectionState {
+    /// Uninitialized: Connection not established.
+    #[default]
+    Unreachable,
+    Up,
+
+    /// Success: Connection established and daemon is up!
+    DaemonUp,
+    // Error
+    DaemonDown,
+}
+
+#[derive(Default, Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Ord, PartialOrd)]
+pub enum VmConnectionState {
+    /// Unknown network reason.
+    #[default]
+    Unreachable,
+
+    SocketNotFound,
+    /// Uninitialized: Connection not established.
+    DaemonDown,
+    /// Success: Connection established and daemon is up!
+    Up,
+
+    SshSocketNotFound,
+    SshError,
+}
 
 /// PubKey to human readable string.
 /// See radicle/heartwood crates for indepth functionning.
@@ -65,19 +95,4 @@ pub fn get_certificate(key_or_path: &str) -> Result<Vec<u8>, VirshleError> {
             return Err(err.into());
         }
     }
-}
-
-#[derive(Default, Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Ord, PartialOrd)]
-pub enum ConnectionState {
-    /// Success: Connection established and daemon is up!
-    DaemonUp,
-
-    /// Uninitialized: Connection not established.
-    #[default]
-    Down,
-    // Error
-    DaemonDown,
-    SocketNotFound,
-    /// Unknown network reason.
-    Unreachable,
 }

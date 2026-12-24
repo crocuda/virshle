@@ -16,16 +16,16 @@ use tracing::warn;
 use virshle_error::{LibError, VirshleError};
 
 #[derive(Default, Debug, Clone, Deserialize, Serialize)]
-pub struct NodeInfo {
+pub struct PeerInfo {
     pub host_info: HostInfo,
     pub virshle_info: VirshleInfo,
 }
-impl NodeInfo {
+impl PeerInfo {
     pub async fn get() -> Result<Self, VirshleError> {
         let host_info = HostInfo::get().await?;
         let virshle_info = VirshleInfo::get().await?;
 
-        Ok(NodeInfo {
+        Ok(PeerInfo {
             host_info,
             virshle_info,
         })
@@ -289,7 +289,6 @@ mod tests {
         println!("{:#?}", host);
         Ok(())
     }
-
     #[tokio::test]
     async fn test_df() -> Result<()> {
         HostDisk::get().await?;

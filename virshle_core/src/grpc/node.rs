@@ -1,7 +1,7 @@
-pub mod info;
-use info::NodeInfo;
-
-use super::ConnectionState;
+use super::PeerConnectionState;
+use super::peer::Peer;
+use super::server::SERVER_URL;
+use super::vm::VmMethods;
 
 // Keys
 use quinn::rustls::pki_types::{
@@ -12,15 +12,15 @@ use quinn::rustls::pki_types::{
     },
 };
 use rcgen::{Certificate, CertificateParams, KeyPair, PKCS_ED25519, PublicKeyData};
-
 // RPC
 use remoc::rtc;
+
+use std::convert::TryInto;
 
 use serde::{Deserialize, Serialize};
 
 // Error
 use miette::Result;
-use tracing::instrument;
 use virshle_error::{LibError, VirshleError, WrapError};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -76,13 +76,14 @@ impl Node {
         Ok(cert)
     }
     /// Generate a new certificate.
-    pub fn generate_new_certificate(&self) -> Result<String, VirshleError> {
+    pub fn generate_certificate(&self) -> Result<Certificate, VirshleError> {
         let certificate = CertificateParams::new(vec![])
             .unwrap()
             .self_signed(&self.private_key()?)
             .unwrap();
-        let pem = certificate.pem();
-        Ok(pem)
+        // let pem: String = certificate.pem();
+        // let bytes: Vec<u8> = certificate.der().to_vec();
+        Ok(certificate)
     }
 
     /// Convert node public key into human readable string.
@@ -92,36 +93,21 @@ impl Node {
     }
 }
 
-#[remoc::rtc::remote(tracing)]
-pub trait NodeMethods {
-    #[tracing(level = "trace")]
-    async fn get_info(&self) -> Result<NodeInfo, VirshleError>;
+impl TryInto<Peer> for Node {
+    type Error = VirshleError;
+    fn try_into(self) -> Result<Peer, Self::Error> {
+        (&self).try_into()
+    }
 }
-
-impl NodeMethods for Node {
-    #[instrument(ret, skip_all, level = "debug")]
-    async fn get_info(&self) -> Result<NodeInfo, VirshleError> {
-        let info = NodeInfo::get().await?;
-        // let state = rest.connection.get_state().await?;
-        // match state {
-        //     ConnectionState::DaemonUp => {
-        //         if rest.open().await.is_ok() && rest.ping().await.is_ok() {
-        //             info = rest.get("/node/info").await?.to_value().await.ok();
-        //         }
-        //     }
-        //     _ => {
-        //         let help = format!("ConnectionState: {}", state.display());
-        //         let message = format!("Node {:#?} is unreachable.", peer.alias);
-        //         let err: VirshleError = LibError::builder()
-        //             .msg("Node {:#?} is unreachable.")
-        //             .help(&help)
-        //             .build()
-        //             .into();
-        //         warn!("{:#?}", err);
-        //     }
-        // };
-        // Ok((state, info))
-        Ok(info)
+impl TryInto<Peer> for &Node {
+    type Error = VirshleError;
+    fn try_into(self) -> Result<Peer, Self::Error> {
+        let peer = Peer {
+            address: SERVER_URL.to_owned(),
+            certificate: self.generate_certificate()?.der().to_vec(),
+            weight: 1.0,
+        };
+        Ok(peer)
     }
 }
 
@@ -290,14 +276,14 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn generate_new_cert() -> Result<()> {
+    fn generate_cert() -> Result<()> {
         let node = Node {
             private_key: parse::Node::get_private_key("./keys/privkey.pem")?,
             certificate: parse::Node::get_certificate("./keys/certificate.pem")?,
             ..Default::default()
         };
-        let cert = node.generate_new_certificate()?;
-        println!("{}", cert);
+        let cert = node.generate_certificate()?;
+        println!("{}", cert.pem());
         Ok(())
     }
     #[tokio::test]

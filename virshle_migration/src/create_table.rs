@@ -32,7 +32,7 @@ impl MigrationTrait for Migration {
                     .to_owned(),
             )
             .await?;
-        // Ip leases
+        // (Mocked) Ip leases
         manager
             .create_table(
                 Table::create()

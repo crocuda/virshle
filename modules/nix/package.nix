@@ -13,10 +13,10 @@
     system,
     ...
   }: {
-    _module.args.pkgs = import self.inputs.nixpkgs {
-      inherit system;
-      overlays = [inputs.rust-overlay.overlays.default];
-    };
+    # _module.args.pkgs = import self.inputs.nixpkgs {
+    #   inherit system;
+    #   overlays = [inputs.rust-overlay.overlays.default];
+    # };
     packages = rec {
       default = virshle;
       virshle = pkgs.rustPlatform.buildRustPackage rec {
@@ -46,6 +46,8 @@
 
           llvmPackages.clang
           clang
+
+          (rust-bin.fromRustupToolchainFile ../../rust-toolchain.toml)
         ];
         buildInputs = with pkgs; [
           openssl

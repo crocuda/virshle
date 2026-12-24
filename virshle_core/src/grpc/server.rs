@@ -1,4 +1,4 @@
-use super::node;
+use super::peer;
 use super::{Node, Peer};
 
 // RPC
@@ -26,7 +26,7 @@ use miette::Result;
 use tracing::{self, Instrument, info_span, instrument};
 use virshle_error::{VirshleError, WrapError};
 
-const SERVER_URL: &str = "[::1]:7120";
+pub const SERVER_URL: &str = "[::1]:7120";
 const CLIENT_URL: &str = "[::1]:7121";
 
 /// Server
@@ -40,9 +40,9 @@ impl Node {
         .unwrap();
         let endpoint = quinn::Endpoint::server(config, SERVER_URL.parse().unwrap())?;
 
-        let node = Arc::new(RwLock::new(self.clone()));
+        let peer: Arc<RwLock<Peer>> = Arc::new(RwLock::new(self.try_into()?));
         while let Some(incoming) = endpoint.accept().await {
-            let node = node.clone();
+            let peer = peer.clone();
             tokio::spawn(
                 async move {
                     tracing::info!("RPC server listening on port {}", &SERVER_URL);
@@ -53,7 +53,7 @@ impl Node {
                         return;
                     };
                     let (server, client) =
-                        node::NodeMethodsServerSharedMut::<_, codec::Default>::new(node.clone());
+                        peer::PeerMethodsServerSharedMut::<_, codec::Default>::new(peer);
                     remoc::Connect::io(remoc::Cfg::default(), quic_rx, quic_tx)
                         .provide(client)
                         .await
@@ -95,7 +95,7 @@ impl Node {
 
     /// Connects to a Remoc endpoint over QUIC.
     /// INFO: Usually `server_name` must match the certificate of the server.
-    pub async fn connect(&self) -> Result<node::NodeMethodsClient, VirshleError> {
+    pub async fn connect(&self) -> Result<peer::PeerMethodsClient, VirshleError> {
         let mut endpoint = quinn::Endpoint::client(CLIENT_URL.parse().unwrap())?;
         endpoint.set_default_client_config(self.configure_client()?);
 
@@ -115,8 +115,9 @@ impl Node {
         }
 
         let (quic_tx, quic_rx) = connection.open_bi().await.unwrap();
-        let (server, client) = node::NodeMethodsServerRef::<_, codec::Default>::new(self);
-        let client: node::NodeMethodsClient =
+        let (server, client) =
+            peer::PeerMethodsServerRef::<Peer, codec::Default>::new(&self.try_into()?);
+        let client: peer::PeerMethodsClient =
             remoc::Connect::io(remoc::Cfg::default(), quic_rx, quic_tx)
                 .consume()
                 .await
@@ -190,40 +191,5 @@ impl danger::ServerCertVerifier for CustomServerVerification {
         self.crypto
             .signature_verification_algorithms
             .supported_schemes()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::grpc::node::{NodeMethods, NodeMethodsClient, parse};
-    use crate::utils::testing;
-
-    use miette::{IntoDiagnostic, Result};
-
-    use pretty_assertions::assert_eq;
-
-    #[tokio::test]
-    async fn server_ping() -> Result<()> {
-        testing::tracer().verbosity(tracing::Level::DEBUG).set()?;
-
-        // Create default node with static keys and cert.
-        let node = Node::default();
-
-        // Run RPC server in separate thread.
-        let node_clone = node.clone();
-        let server_handle =
-            tokio::spawn(async move { node_clone.serve().await.into_diagnostic().unwrap() });
-
-        // Test client methods
-        let client = node.connect().await?;
-        let info = client.get_info().await?;
-
-        // let info = node.get_info().await?;
-
-        // Stop server.
-        server_handle.abort();
-
-        Ok(())
     }
 }

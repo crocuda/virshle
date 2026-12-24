@@ -1,23 +1,28 @@
+pub mod info;
 // use crate::config::vm::VmTemplate;
+use info::PeerInfo;
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 // Error
 use miette::Result;
+use tracing::instrument;
 use tracing::trace;
 use virshle_error::{LibError, VirshleError, WrapError};
+
+use crate::grpc::vm::VmCrudStruct;
 
 /// A remote virshle virshle node.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Peer {
-    // Should be a hostname or a ipv6/ipv4 address.
+    /// Should be a hostname or a ipv6/ipv4 address.
     pub address: String,
     pub certificate: Vec<u8>,
     /// The peer weight, between 0 and 1 (default to 0.5)
     /// Determines the peer priority for VM creation.
     /// TIPS: If a peer needs to be emptied, set its weight to 0.
-    weight: f64,
+    pub weight: f64,
 }
 impl Default for Peer {
     fn default() -> Self {
@@ -37,6 +42,32 @@ impl Peer {
     }
 }
 
+#[remoc::rtc::remote(tracing)]
+pub trait PeerMethods {
+    /// Ping node (Test if node is up)
+    #[tracing(level = "info")]
+    async fn ping(&self) -> Result<(), VirshleError>;
+    /// Return information on node resource usage.
+    #[tracing(level = "trace")]
+    async fn get_info(&self) -> Result<PeerInfo, VirshleError>;
+    async fn vm(&self) -> Result<VmCrudStruct, VirshleError>;
+}
+
+impl PeerMethods for Peer {
+    #[instrument(ret, skip_all, level = "info")]
+    async fn ping(&self) -> Result<(), VirshleError> {
+        Ok(())
+    }
+    #[instrument(ret, skip_all, level = "debug")]
+    async fn get_info(&self) -> Result<PeerInfo, VirshleError> {
+        let info = PeerInfo::get().await?;
+        Ok(info)
+    }
+    /// Sub-Methods
+    async fn vm(&self) -> Result<VmCrudStruct, VirshleError> {
+        Ok(VmCrudStruct::default())
+    }
+}
 impl Peer {
     // pub async fn display_vm_template_by_peers(
     //     items: IndexMap<Peer, Vec<VmTemplate>>,
@@ -110,5 +141,40 @@ pub mod parse {
         pub fn get_certificate(key_or_path: &str) -> Result<Vec<u8>, VirshleError> {
             crate::grpc::get_certificate(key_or_path)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::grpc::Node;
+    use crate::utils::testing;
+
+    use miette::{IntoDiagnostic, Result};
+
+    use pretty_assertions::assert_eq;
+
+    #[tokio::test]
+    async fn server_ping() -> Result<()> {
+        testing::tracer().verbosity(tracing::Level::DEBUG).set()?;
+
+        // Create default node with static keys and cert.
+        let node = Node::default();
+
+        // Run RPC server in separate thread.
+        let node_clone = node.clone();
+        let server_handle =
+            tokio::spawn(async move { node_clone.serve().await.into_diagnostic().unwrap() });
+
+        // Test client methods
+        let client = node.connect().await?;
+        let info = client.get_info().await?;
+
+        // let info = node.get_info().await?;
+
+        // Stop server.
+        server_handle.abort();
+
+        Ok(())
     }
 }
