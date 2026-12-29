@@ -6,10 +6,10 @@ use quinn::{
     ClientConfig,
     crypto::rustls::{QuicClientConfig, QuicServerConfig},
     rustls::{
-        self, DigitallySignedStruct, SignatureScheme,
-        client::danger,
+        self, DigitallySignedStruct, SignatureScheme, client,
         crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signature},
         pki_types::{CertificateDer, ServerName, UnixTime},
+        server,
     },
 };
 use remoc::codec;
@@ -84,7 +84,7 @@ impl Node {
         .with_protocol_versions(&[&rustls::version::TLS13])
         .unwrap()
         .dangerous()
-        .with_custom_certificate_verifier(CustomServerVerification::new(&self, &peers))
+        .with_custom_certificate_verifier(ServerVerifier::new(&self, &peers))
         .with_no_client_auth();
 
         let client_config =
@@ -130,12 +130,12 @@ impl Node {
 /// Implementation of `ServerCertVerifier` that only verifies
 /// peer certificates present in configuration as trustworthy.
 #[derive(Debug)]
-struct CustomServerVerification {
+struct ServerVerifier {
     crypto: Arc<CryptoProvider>,
     node: Arc<Node>,
     peers: Arc<Vec<Peer>>,
 }
-impl CustomServerVerification {
+impl ServerVerifier {
     fn new(node: &Node, peers: &Vec<Peer>) -> Arc<Self> {
         Arc::new(Self {
             crypto: Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
@@ -144,7 +144,7 @@ impl CustomServerVerification {
         })
     }
 }
-impl danger::ServerCertVerifier for CustomServerVerification {
+impl client::danger::ServerCertVerifier for ServerVerifier {
     fn verify_server_cert(
         &self,
         _end_entity: &CertificateDer<'_>,
@@ -152,19 +152,19 @@ impl danger::ServerCertVerifier for CustomServerVerification {
         _server_name: &ServerName<'_>,
         _ocsp: &[u8],
         _now: UnixTime,
-    ) -> Result<danger::ServerCertVerified, rustls::Error> {
+    ) -> Result<client::danger::ServerCertVerified, rustls::Error> {
         // Node is connecting to self.
         if _end_entity == &self.node.certificate_der().unwrap() {
-            return Ok(danger::ServerCertVerified::assertion());
+            return Ok(client::danger::ServerCertVerified::assertion());
         }
-        Ok(danger::ServerCertVerified::assertion())
+        Ok(client::danger::ServerCertVerified::assertion())
     }
     fn verify_tls12_signature(
         &self,
         message: &[u8],
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
-    ) -> Result<danger::HandshakeSignatureValid, rustls::Error> {
+    ) -> Result<client::danger::HandshakeSignatureValid, rustls::Error> {
         verify_tls12_signature(
             message,
             cert,
@@ -172,13 +172,70 @@ impl danger::ServerCertVerifier for CustomServerVerification {
             &self.crypto.signature_verification_algorithms,
         )
     }
-
     fn verify_tls13_signature(
         &self,
         message: &[u8],
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
-    ) -> Result<danger::HandshakeSignatureValid, rustls::Error> {
+    ) -> Result<client::danger::HandshakeSignatureValid, rustls::Error> {
+        verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &self.crypto.signature_verification_algorithms,
+        )
+    }
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.crypto
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
+/// Implementation of `ClientCertVerifier` that only verifies
+/// peer certificates present in configuration as trustworthy.
+#[derive(Debug)]
+struct ClientVerifier {
+    crypto: Arc<CryptoProvider>,
+    node: Arc<Node>,
+    peers: Arc<Vec<Peer>>,
+}
+impl server::danger::ClientCertVerifier for ClientVerifier {
+    fn root_hint_subjects(&self) -> &[rustls::DistinguishedName] {
+        return &[];
+    }
+
+    fn verify_client_cert(
+        &self,
+        _end_entity: &CertificateDer<'_>,
+        _intermediates: &[CertificateDer<'_>],
+        _now: UnixTime,
+    ) -> Result<server::danger::ClientCertVerified, rustls::Error> {
+        // Node is connecting to self.
+        if _end_entity == &self.node.certificate_der().unwrap() {
+            return Ok(server::danger::ClientCertVerified::assertion());
+        }
+        Ok(server::danger::ClientCertVerified::assertion())
+    }
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<client::danger::HandshakeSignatureValid, rustls::Error> {
+        verify_tls12_signature(
+            message,
+            cert,
+            dss,
+            &self.crypto.signature_verification_algorithms,
+        )
+    }
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<client::danger::HandshakeSignatureValid, rustls::Error> {
         verify_tls13_signature(
             message,
             cert,

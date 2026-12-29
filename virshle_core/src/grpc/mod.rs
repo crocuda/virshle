@@ -1,8 +1,8 @@
 // Virshle daemon http Rest API
 mod algorithms;
+pub mod connect;
 pub mod node;
 pub mod peer;
-pub mod server;
 pub mod vm;
 
 pub use node::Node;

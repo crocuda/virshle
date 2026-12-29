@@ -291,7 +291,8 @@ mod tests {
     }
     #[tokio::test]
     async fn test_df() -> Result<()> {
-        HostDisk::get().await?;
+        let disk = HostDisk::get().await?;
+        println!("{:#?}", disk);
         Ok(())
     }
     #[tokio::test]

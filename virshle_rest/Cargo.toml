@@ -34,9 +34,6 @@ rand = "0.9.0"
 regex = "1.10.6"
 
 reqwest.workspace = true
-hyper = { version = "1.4.1", features = ["full"] }
-http-body-util = "0.1.2"
-hyper-util = "0.1.9"
 
 url = "2.5.2"
 async-trait = "0.1.88"

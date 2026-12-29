@@ -155,7 +155,7 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     #[tokio::test]
-    async fn server_ping() -> Result<()> {
+    async fn test_local_peer_methods() -> Result<()> {
         testing::tracer().verbosity(tracing::Level::DEBUG).set()?;
 
         // Create default node with static keys and cert.
